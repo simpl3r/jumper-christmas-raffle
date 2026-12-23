@@ -79,9 +79,11 @@ const els = {
   bdRaw1x: document.getElementById('bd-raw-1x'),
   bdRaw3x: document.getElementById('bd-raw-3x'),
   bdRaw5x: document.getElementById('bd-raw-5x'),
+  bdRawTotal: document.getElementById('bd-raw-total'),
   bdElig1x: document.getElementById('bd-elig-1x'),
   bdElig3x: document.getElementById('bd-elig-3x'),
   bdElig5x: document.getElementById('bd-elig-5x'),
+  bdEligTotal: document.getElementById('bd-elig-total'),
 
   nextTierTitle: document.getElementById('next-tier-title'),
   nextTierPct: document.getElementById('next-tier-pct'),
@@ -309,9 +311,11 @@ function renderProgress(progress) {
   els.bdRaw1x.textContent = fmtUsd.format(progress.raw.stable1xUsd);
   els.bdRaw3x.textContent = fmtUsd.format(progress.raw.nonStable3xUsd);
   els.bdRaw5x.textContent = fmtUsd.format(progress.raw.rwa5xUsd);
+  els.bdRawTotal.textContent = fmtUsd.format(progress.raw.totalUsd);
   els.bdElig1x.textContent = fmtUsd.format(progress.eligible.stable1xUsd);
   els.bdElig3x.textContent = fmtUsd.format(progress.eligible.nonStable3xUsd);
   els.bdElig5x.textContent = fmtUsd.format(progress.eligible.rwa5xUsd);
+  els.bdEligTotal.textContent = fmtUsd.format(progress.eligible.totalUsd);
 
   // Compact next multiplier progress
   if (progress.nextTierProgress) {

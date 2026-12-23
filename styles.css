@@ -1030,6 +1030,27 @@ code {
 .dot-3x { background: var(--c-3x); }
 .bar-5x,
 .dot-5x { background: var(--c-5x); }
+.dot-total { background: transparent; }
+
+.breakdown-total {
+  margin-top: 4px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+
+.breakdown-total .b-name {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.breakdown-total .b-raw {
+  font-weight: 600;
+  color: #c4b5fd;
+}
+
+.breakdown-total .b-elig {
+  color: #fff;
+}
 
 .breakdown-list {
   display: flex;

@@ -55,6 +55,7 @@ export const TRANSLATIONS = {
     bd1x: '1x Stable-to-Stable',
     bd3x: '3x Non-Stable',
     bd5x: '5x Jumper RWA',
+    bdTotal: 'Total',
     bdRawCol: 'Raw',
     bdEligCol: 'Eligible',
 
@@ -193,6 +194,7 @@ export const TRANSLATIONS = {
     bd1x: '1x Стейблкоины',
     bd3x: '3x Не-стейблы',
     bd5x: '5x Jumper RWA',
+    bdTotal: 'Итого',
     bdRawCol: 'Факт',
     bdEligCol: 'В зачёт',
 
