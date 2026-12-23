@@ -7,11 +7,16 @@
   <meta name="theme-color" content="#120F29" />
   <title>Jumper Christmas Raffle — Ticket Calculator</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
   <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-3" aria-hidden="true"></div>
+  <div class="bg-stars" aria-hidden="true"></div>
   <div class="bg-grid" aria-hidden="true"></div>
 
   <header class="site-header">
@@ -208,7 +213,7 @@
               <div class="field field-wide">
                 <label for="wallet-level" data-i18n="lblWalletLevel">Your Jumper Pass Level</label>
                 <input id="wallet-level" name="level" type="number" min="0" max="100" step="1" value="1" required />
-                <span class="field-hint" id="wallet-level-hint" data-i18n="hintWalletLevel">Check your level on jumper.xyz/profile.</span>
+                <span class="field-hint" id="wallet-level-hint" data-i18n-html="hintWalletLevel">You can find your level on <a href="https://jumper.xyz/profile" target="_blank" rel="noopener noreferrer">jumper.xyz/profile ↗</a>.</span>
               </div>
 
               <div class="field">
@@ -430,6 +435,6 @@
     </section>
   </main>
 
-  <script type="module" src="./app.js?v=3"></script>
+  <script type="module" src="./app.js?v=4"></script>
 </body>
 </html>

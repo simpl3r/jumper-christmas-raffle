@@ -145,6 +145,13 @@ function applyLanguage(lang) {
     }
   });
 
+  document.querySelectorAll('[data-i18n-html]').forEach((node) => {
+    const key = node.dataset.i18nHtml;
+    if (typeof dict[key] === 'string') {
+      node.innerHTML = dict[key];
+    }
+  });
+
   // Rules list (contains safe static strong/code formatting from local i18n dictionary)
   els.rulesList.replaceChildren();
   dict.rulesItems.forEach((html) => {
