@@ -140,12 +140,26 @@ export default async function handler(req, res) {
       wallets.sort((a, b) => String(b.lastCheckedAt || '').localeCompare(String(a.lastCheckedAt || '')));
     }
 
+    const round2 = (v) => Math.round(v * 100) / 100;
+    const aggStable = round2(wallets.reduce((s, w) => s + (w.rawVolumeUsd?.stable || 0), 0));
+    const aggNonStable = round2(wallets.reduce((s, w) => s + (w.rawVolumeUsd?.nonStable || 0), 0));
+    const aggRwa = round2(wallets.reduce((s, w) => s + (w.rawVolumeUsd?.rwa || 0), 0));
+    const aggRawTotal = round2(aggStable + aggNonStable + aggRwa);
+    const aggEligible = round2(wallets.reduce((s, w) => s + (w.eligibleVolumeUsd || 0), 0));
+
     const payload = {
       generatedAt: new Date().toISOString(),
       summary: {
         totalChecks,
         uniqueWallets: uniqueWalletsCount,
         checksTodayUtc: checksToday,
+        aggregateRawVolumeUsd: {
+          stable: aggStable,
+          nonStable: aggNonStable,
+          rwa: aggRwa,
+          total: aggRawTotal,
+        },
+        aggregateEligibleVolumeUsd: aggEligible,
       },
       wallets,
     };
