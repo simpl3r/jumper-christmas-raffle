@@ -1,5 +1,5 @@
-// Vercel Serverless Function: GET /api/stats
-// Protected admin analytics endpoint returning counters, unique wallets, and recent checks.
+// Vercel Serverless Function: GET/DELETE /api/stats
+// Protected admin analytics endpoint returning aggregated counters and unique wallets.
 
 import crypto from 'node:crypto';
 
@@ -40,10 +40,29 @@ function pairsToObject(raw) {
   return typeof raw === 'object' ? raw : {};
 }
 
+async function redisPipeline(url, token, commands) {
+  const resp = await fetch(`${url.replace(/\/$/, '')}/pipeline`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(commands),
+  });
+  if (!resp.ok) {
+    throw new Error(`Redis HTTP ${resp.status}`);
+  }
+  return resp.json();
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
-  if (req.method !== 'GET') {
+  const isReset =
+    req.method === 'DELETE' ||
+    (req.method === 'POST' && req.query?.action === 'reset');
+
+  if (req.method !== 'GET' && !isReset) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
@@ -58,36 +77,34 @@ export default async function handler(req, res) {
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const pipeline = [
-    ['GET', 'jcr:total_checks'],
-    ['SCARD', 'jcr:unique_wallets'],
-    ['GET', `jcr:daily:${today}`],
-    ['HGETALL', 'jcr:wallet_counts'],
-    ['HGETALL', 'jcr:wallet_latest'],
-    ['LRANGE', 'jcr:recent_checks', '0', '99'],
-  ];
+
+  if (isReset) {
+    try {
+      const scanRes = await redisPipeline(url, token, [['KEYS', 'jcr:*']]);
+      const keys = Array.isArray(scanRes[0]?.result) ? scanRes[0].result : [];
+      if (keys.length > 0) {
+        await redisPipeline(url, token, [['DEL', ...keys]]);
+      }
+      return res.status(200).json({ ok: true, clearedKeys: keys.length, clearedAt: new Date().toISOString() });
+    } catch (err) {
+      return res.status(502).json({ error: 'Failed to reset stats', detail: String(err.message || err) });
+    }
+  }
 
   try {
-    const resp = await fetch(`${url.replace(/\/$/, '')}/pipeline`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(pipeline),
-    });
+    const results = await redisPipeline(url, token, [
+      ['GET', 'jcr:total_checks'],
+      ['SCARD', 'jcr:unique_wallets'],
+      ['GET', `jcr:daily:${today}`],
+      ['HGETALL', 'jcr:wallet_counts'],
+      ['HGETALL', 'jcr:wallet_latest'],
+    ]);
 
-    if (!resp.ok) {
-      return res.status(502).json({ error: 'Storage read failed' });
-    }
-
-    const results = await resp.json();
     const totalChecks = Number(results[0]?.result || 0);
     const uniqueWalletsCount = Number(results[1]?.result || 0);
     const checksToday = Number(results[2]?.result || 0);
     const countsMap = pairsToObject(results[3]?.result);
     const latestMap = pairsToObject(results[4]?.result);
-    const recentRaw = Array.isArray(results[5]?.result) ? results[5].result : [];
 
     const wallets = Object.keys(countsMap).map((addrLower) => {
       let info = {};
@@ -100,9 +117,12 @@ export default async function handler(req, res) {
         wallet: info.wallet || addrLower,
         checksCount: Number(countsMap[addrLower] || 1),
         lastCheckedAt: info.lastCheckedAt || null,
+        jumperPassLevel: typeof info.jumperPassLevel === 'number' ? info.jumperPassLevel : null,
+        baseTickets: typeof info.baseTickets === 'number' ? info.baseTickets : null,
+        multiplier: Number(info.multiplier || 0),
+        totalTickets: typeof info.totalTickets === 'number' ? info.totalTickets : null,
         rawVolumeUsd: info.rawVolumeUsd || { stable: 0, nonStable: 0, rwa: 0, total: 0 },
         eligibleVolumeUsd: Number(info.eligibleVolumeUsd || 0),
-        multiplier: Number(info.multiplier || 0),
         eligibleTxCount: Number(info.eligibleTxCount || 0),
         totalTxCount: Number(info.totalTxCount || 0),
         lang: info.lang || 'en',
@@ -114,19 +134,11 @@ export default async function handler(req, res) {
       wallets.sort((a, b) => b.checksCount - a.checksCount);
     } else if (sortBy === 'volume') {
       wallets.sort((a, b) => b.eligibleVolumeUsd - a.eligibleVolumeUsd);
+    } else if (sortBy === 'tickets') {
+      wallets.sort((a, b) => (b.totalTickets || 0) - (a.totalTickets || 0));
     } else {
       wallets.sort((a, b) => String(b.lastCheckedAt || '').localeCompare(String(a.lastCheckedAt || '')));
     }
-
-    const recentChecks = recentRaw
-      .map((item) => {
-        try {
-          return JSON.parse(item);
-        } catch {
-          return null;
-        }
-      })
-      .filter(Boolean);
 
     const payload = {
       generatedAt: new Date().toISOString(),
@@ -136,7 +148,6 @@ export default async function handler(req, res) {
         checksTodayUtc: checksToday,
       },
       wallets,
-      recentChecks,
     };
 
     if (req.query?.download === '1' || req.query?.download === 'true') {

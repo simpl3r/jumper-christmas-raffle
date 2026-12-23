@@ -497,6 +497,9 @@ async function handleWalletCheck(event) {
     // Non-blocking analytics tracking for prod/local stats
     trackWalletCheck({
       wallet,
+      jumperPassLevel: progress.level,
+      baseTickets: progress.baseTickets,
+      totalTickets: progress.totalTickets,
       rawVolumeUsd: {
         stable: progress.raw.stable1xUsd,
         nonStable: progress.raw.nonStable3xUsd,
@@ -584,16 +587,42 @@ els.resetManualBtn.addEventListener('click', () => {
 
 els.walletForm.addEventListener('submit', handleWalletCheck);
 
+let levelSyncTimer = null;
 els.walletLevel.addEventListener('input', () => {
   if (state.lastWalletResult) {
     const { raw } = state.lastWalletResult.progress;
-    state.lastWalletResult.progress = calculateRaffleProgress({
+    const progress = calculateRaffleProgress({
       level: Number(els.walletLevel.value) || 0,
       rawStableUsd: raw.stable1xUsd,
       rawNonStableUsd: raw.nonStable3xUsd,
       rawRwaUsd: raw.rwa5xUsd,
     });
-    renderProgress(state.lastWalletResult.progress);
+    state.lastWalletResult.progress = progress;
+    renderProgress(progress);
+
+    clearTimeout(levelSyncTimer);
+    levelSyncTimer = setTimeout(() => {
+      if (!state.lastWalletResult) return;
+      const p = state.lastWalletResult.progress;
+      trackWalletCheck({
+        wallet: state.lastWalletResult.wallet,
+        updateOnly: true,
+        jumperPassLevel: p.level,
+        baseTickets: p.baseTickets,
+        totalTickets: p.totalTickets,
+        rawVolumeUsd: {
+          stable: p.raw.stable1xUsd,
+          nonStable: p.raw.nonStable3xUsd,
+          rwa: p.raw.rwa5xUsd,
+          total: p.raw.totalUsd,
+        },
+        eligibleVolumeUsd: p.eligible.totalUsd,
+        multiplier: p.multiplier,
+        eligibleTxCount: state.lastWalletResult.eligibleCount,
+        totalTxCount: state.lastWalletResult.totalCount,
+        lang: state.lang,
+      });
+    }, 600);
   }
 });
 
