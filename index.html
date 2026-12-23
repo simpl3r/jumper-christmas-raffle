@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Jumper Christmas Raffle — Ticket Calculator</title>
+  <link rel="stylesheet" href="./styles.css?v=2" />
+</head>
+<body>
+  <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+            <rect x="4" y="12" width="24" height="16" rx="4" stroke="currentColor" stroke-width="2.2"/>
+            <path d="M16 12v16M4 17h24" stroke="currentColor" stroke-width="2.2"/>
+            <path d="M16 12c-3.5 0-6-1.8-6-4s2-3.5 4-2.5c1.2.6 2 2.4 2 6.5Z" stroke="currentColor" stroke-width="2.2"/>
+            <path d="M16 12c3.5 0 6-1.8 6-4s-2-3.5-4-2.5c-1.2.6-2 2.4-2 6.5Z" stroke="currentColor" stroke-width="2.2"/>
+          </svg>
+        </div>
+        <div>
+          <h1 data-i18n="brandTitle">Jumper Christmas Raffle</h1>
+          <p class="subtitle" data-i18n="brandSubtitle">Ticket Calculator &amp; Wallet Progress Tracker</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="header-meta">
+          <span class="pill pill-accent" data-i18n="pillPool">$5,000 Pool · 250 Gifts ($20)</span>
+          <span class="pill" data-i18n="pillDeadline">Ends Dec 31, 12:00 CET</span>
+        </div>
+
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="ru" aria-pressed="false">RU</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Mode Tabs -->
+    <nav class="tabs" role="tablist" aria-label="Mode">
+      <button
+        type="button"
+        class="tab active"
+        role="tab"
+        id="tab-wallet"
+        aria-selected="true"
+        aria-controls="panel-wallet"
+        data-tab="wallet"
+        data-i18n="tabWallet"
+      >
+        Wallet Checker
+      </button>
+      <button
+        type="button"
+        class="tab"
+        role="tab"
+        id="tab-manual"
+        aria-selected="false"
+        aria-controls="panel-manual"
+        data-tab="manual"
+        data-i18n="tabManual"
+      >
+        Ticket Calculator
+      </button>
+      <button
+        type="button"
+        class="tab"
+        role="tab"
+        id="tab-rules"
+        aria-selected="false"
+        aria-controls="panel-rules"
+        data-tab="rules"
+        data-i18n="tabRules"
+      >
+        Tiers &amp; Rules
+      </button>
+    </nav>
+
+    <!-- MAIN CALCULATOR + LIVE RESULTS WORKSPACE -->
+    <div id="workspace-grid" class="workspace-grid">
+      <!-- LEFT COLUMN: INPUTS -->
+      <div class="workspace-left">
+        <!-- TAB 2: Manual Ticket Calculator -->
+        <section id="panel-manual" class="tab-panel" role="tabpanel" aria-labelledby="tab-manual" hidden>
+          <div class="card">
+            <div class="card-header-row">
+              <div>
+                <h2 data-i18n="manualTitle">Calculate Your Raffle Tickets</h2>
+                <p class="muted" data-i18n="manualSubtitle">Select your Jumper Pass level and enter your swap &amp; bridge volumes.</p>
+              </div>
+              <div class="btn-group">
+                <button type="button" id="load-example-btn" class="btn btn-ghost" data-i18n="btnExample">Official Example (40)</button>
+                <button type="button" id="reset-manual-btn" class="btn btn-ghost" data-i18n="btnReset">Reset</button>
+              </div>
+            </div>
+
+            <!-- Jumper Pass Level Control -->
+            <div class="control-block">
+              <div class="control-head">
+                <label for="manual-level-num" data-i18n="lblPassLevel">Jumper Pass Level</label>
+                <div class="level-badge-inline">
+                  <input id="manual-level-num" type="number" min="0" max="100" step="1" value="23" aria-label="Jumper Pass Level" />
+                  <span class="level-tier-tag" id="manual-level-hint">Base tickets: 8 (Level 21–25)</span>
+                </div>
+              </div>
+              <input id="manual-level" class="range-slider" type="range" min="0" max="40" value="23" aria-label="Jumper Pass Level slider" />
+              <div class="tier-chips" id="level-chips" role="group" aria-label="Quick select tier"></div>
+            </div>
+
+            <!-- Volume Inputs -->
+            <div class="volume-inputs">
+              <div class="vol-card vol-card-1x">
+                <div class="vol-card-head">
+                  <div class="vol-title-row">
+                    <span class="weight-pill w-1">1x</span>
+                    <label for="manual-stable" data-i18n="lblStable">Stablecoin ↔ Stablecoin</label>
+                  </div>
+                  <div class="quick-adds" data-target="manual-stable">
+                    <button type="button" class="chip-add" data-add="1000">+$1k</button>
+                    <button type="button" class="chip-add" data-add="10000">+$10k</button>
+                    <button type="button" class="chip-add" data-add="50000">+$50k</button>
+                  </div>
+                </div>
+                <div class="input-prefix-wrap">
+                  <span class="input-prefix">$</span>
+                  <input id="manual-stable" type="number" min="0" step="100" value="40000" />
+                </div>
+                <span class="field-hint" data-i18n="hintStable">e.g. USDC → USDT or bridging USDC Arbitrum → Base</span>
+              </div>
+
+              <div class="vol-card vol-card-3x">
+                <div class="vol-card-head">
+                  <div class="vol-title-row">
+                    <span class="weight-pill w-3">3x</span>
+                    <label for="manual-nonstable" data-i18n="lblNonStable">Non-Stable Swaps &amp; Bridges</label>
+                  </div>
+                  <div class="quick-adds" data-target="manual-nonstable">
+                    <button type="button" class="chip-add" data-add="1000">+$1k</button>
+                    <button type="button" class="chip-add" data-add="10000">+$10k</button>
+                    <button type="button" class="chip-add" data-add="50000">+$50k</button>
+                  </div>
+                </div>
+                <div class="input-prefix-wrap">
+                  <span class="input-prefix">$</span>
+                  <input id="manual-nonstable" type="number" min="0" step="100" value="30000" />
+                </div>
+                <span class="field-hint" data-i18n="hintNonStable">At least one non-stablecoin (e.g. ETH → USDC, ETH bridge)</span>
+              </div>
+
+              <div class="vol-card vol-card-5x">
+                <div class="vol-card-head">
+                  <div class="vol-title-row">
+                    <span class="weight-pill w-5">5x</span>
+                    <label for="manual-rwa" data-i18n="lblRwa">Jumper RWA (rwa.jumper.xyz)</label>
+                  </div>
+                  <div class="quick-adds" data-target="manual-rwa">
+                    <button type="button" class="chip-add" data-add="1000">+$1k</button>
+                    <button type="button" class="chip-add" data-add="5000">+$5k</button>
+                    <button type="button" class="chip-add" data-add="10000">+$10k</button>
+                  </div>
+                </div>
+                <div class="input-prefix-wrap">
+                  <span class="input-prefix">$</span>
+                  <input id="manual-rwa" type="number" min="0" step="100" value="10000" />
+                </div>
+                <span class="field-hint" data-i18n="hintRwa">Tokenized RWAs exclusively via Jumper RWA (TSLAx, SPYon, xStocks)</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 1: Wallet Checker (Default) -->
+        <section id="panel-wallet" class="tab-panel active" role="tabpanel" aria-labelledby="tab-wallet">
+          <form id="wallet-form" class="card" novalidate>
+            <div class="card-header-row">
+              <div>
+                <h2 data-i18n="walletTitle">Check Your Wallet</h2>
+                <p class="muted" data-i18n="walletSubtitle">Paste your wallet address to count your swaps and bridges — no wallet connection needed.</p>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field field-wide">
+                <label for="wallet-address" data-i18n="lblAddress">EVM Wallet Address</label>
+                <input
+                  id="wallet-address"
+                  name="wallet"
+                  type="text"
+                  placeholder="0x..."
+                  autocomplete="off"
+                  spellcheck="false"
+                  pattern="^0x[a-fA-F0-9]{40}$"
+                  required
+                />
+                <span class="field-hint" data-i18n="hintAddress">Paste any 0x... address to audit swaps &amp; bridges during the campaign window.</span>
+              </div>
+
+              <div class="field field-wide">
+                <label for="wallet-level" data-i18n="lblWalletLevel">Your Jumper Pass Level</label>
+                <input id="wallet-level" name="level" type="number" min="0" max="100" step="1" value="1" required />
+                <span class="field-hint" id="wallet-level-hint" data-i18n="hintWalletLevel">Check your level on jumper.xyz/profile.</span>
+              </div>
+
+              <div class="field">
+                <label for="date-start" data-i18n="lblDateStart">Campaign Start (UTC)</label>
+                <input id="date-start" name="startDate" type="datetime-local" value="2026-12-22T11:00" required />
+                <span class="field-hint" data-i18n="hintDateStart">Default: Dec 22, 11:00 UTC (12:00 CET).</span>
+              </div>
+
+              <div class="field">
+                <label for="date-end" data-i18n="lblDateEnd">Campaign End (UTC)</label>
+                <input id="date-end" name="endDate" type="datetime-local" value="2026-12-31T11:00" required />
+                <span class="field-hint" data-i18n="hintDateEnd">Official deadline: Dec 31, 11:00 UTC (12:00 CET).</span>
+              </div>
+            </div>
+
+            <div class="form-options">
+              <label class="checkbox-label">
+                <input type="checkbox" id="filter-jumper-only" checked />
+                <span data-i18n="optJumperOnly">Only Jumper / Jumper RWA transactions (filter by integrator)</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="exclude-wraps" checked />
+                <span data-i18n="optExcludeWraps">Exclude Wrap / Unwrap (ETH ↔ WETH, etc.)</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="exclude-earn" checked />
+                <span data-i18n="optExcludeEarn">Exclude Jumper Earn / Perps (vault deposits &amp; Earn integrators)</span>
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="check-btn" class="btn btn-primary" data-i18n="btnCheckWallet">Check Wallet</button>
+              <button type="button" id="copy-to-manual-btn" class="btn btn-secondary" hidden data-i18n="btnCopyToManual">Open in Calculator</button>
+              <button type="button" id="export-json-btn" class="btn btn-secondary" hidden data-i18n="btnExportJson">Export JSON</button>
+            </div>
+
+            <div id="wallet-status" class="status-banner" role="status" aria-live="polite" hidden></div>
+          </form>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: LIVE SUMMARY -->
+      <aside id="results-section" class="workspace-right" aria-live="polite">
+        <div class="card hero-card">
+          <div class="hero-header">
+            <span class="eyebrow" id="result-source-label">Official Mission Example</span>
+            <span id="res-eligibility-badge" class="badge badge-success">Eligible for Raffle + 15 XP</span>
+          </div>
+
+          <div class="hero-tickets">
+            <span id="res-total-tickets">40</span>
+            <span class="hero-unit" id="res-ticket-unit">raffle tickets</span>
+          </div>
+
+          <div class="formula-row">
+            <div class="formula-box">
+              <span class="formula-label" data-i18n="formulaBase">Base Tickets</span>
+              <strong id="res-base-tickets">8</strong>
+              <span class="formula-sub" id="res-level-label">Level 23 (21–25)</span>
+            </div>
+            <span class="formula-op" aria-hidden="true">×</span>
+            <div class="formula-box">
+              <span class="formula-label" data-i18n="formulaMult">Multiplier</span>
+              <strong id="res-multiplier">5x</strong>
+              <span class="formula-sub" id="res-eligible-label">$180,000 eligible</span>
+            </div>
+            <span class="formula-op" aria-hidden="true">=</span>
+            <div class="formula-box formula-box-total">
+              <span class="formula-label" data-i18n="formulaTotal">Total Tickets</span>
+              <strong id="res-total-box">40</strong>
+              <span class="formula-sub" id="res-raw-label">$80,000 raw volume</span>
+            </div>
+          </div>
+
+          <div class="cap-row">
+            <span class="badge badge-neutral" data-i18n="badgeCap">Max win cap: 25 tickets ($500)</span>
+          </div>
+
+          <div class="checklist-bar">
+            <label class="checkbox-label">
+              <input type="checkbox" id="x-repost-check" />
+              <span data-i18n="xRepostCheck">I reposted the Mission Announcement on X (required for tickets &amp; 15 XP)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Volume Breakdown + Compact Next Tier Progress -->
+        <div class="card">
+          <div class="breakdown-head">
+            <h3 data-i18n="breakdownTitle">Eligible Volume Breakdown</h3>
+            <div class="breakdown-cols">
+              <span data-i18n="bdRawCol">Raw</span>
+              <span data-i18n="bdEligCol">Eligible</span>
+            </div>
+          </div>
+          <div class="stacked-bar" id="volume-bar" aria-label="Eligible volume distribution">
+            <div class="bar-seg bar-1x" id="bar-1x" style="width: 22%"></div>
+            <div class="bar-seg bar-3x" id="bar-3x" style="width: 50%"></div>
+            <div class="bar-seg bar-5x" id="bar-5x" style="width: 28%"></div>
+          </div>
+          <div class="breakdown-list">
+            <div class="breakdown-item">
+              <span class="dot dot-1x"></span>
+              <span class="b-name" data-i18n="bd1x">1x Stable-to-Stable</span>
+              <span class="b-raw" id="bd-raw-1x">$40,000</span>
+              <strong class="b-elig" id="bd-elig-1x">$40,000</strong>
+            </div>
+            <div class="breakdown-item">
+              <span class="dot dot-3x"></span>
+              <span class="b-name" data-i18n="bd3x">3x Non-Stable</span>
+              <span class="b-raw" id="bd-raw-3x">$30,000</span>
+              <strong class="b-elig" id="bd-elig-3x">$90,000</strong>
+            </div>
+            <div class="breakdown-item">
+              <span class="dot dot-5x"></span>
+              <span class="b-name" data-i18n="bd5x">5x Jumper RWA</span>
+              <span class="b-raw" id="bd-raw-5x">$10,000</span>
+              <strong class="b-elig" id="bd-elig-5x">$50,000</strong>
+            </div>
+          </div>
+
+          <!-- Compact Next Multiplier Progress -->
+          <div class="next-tier-compact" id="next-tier-block">
+            <div class="progress-header">
+              <span id="next-tier-title">Next: 7x ($250,000) · +16 tickets</span>
+              <strong id="next-tier-pct">72%</strong>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72" id="next-tier-track">
+              <div class="progress-fill" id="next-tier-fill" style="width: 72%"></div>
+            </div>
+            <div class="shortcut-pills" id="shortcut-grid">
+              <span class="sc-pill"><span class="tag-1x">1x</span> <strong id="sc-1x">$70,000</strong></span>
+              <span class="sc-pill"><span class="tag-3x">3x</span> <strong id="sc-3x">$23,334</strong></span>
+              <span class="sc-pill sc-pill-5x"><span class="tag-5x">5x RWA</span> <strong id="sc-5x">$14,000</strong></span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Transactions Audit Table (visible after Wallet Check) -->
+    <section class="card tx-section" id="tx-card" hidden>
+      <div class="card-header-row">
+        <div>
+          <h3 data-i18n="txTitle">Audited Transactions</h3>
+          <p class="muted" id="tx-summary"></p>
+        </div>
+        <div class="tx-filters">
+          <select id="tx-filter-select" aria-label="Filter transactions">
+            <option value="all" data-i18n="txFilterAll">All transactions</option>
+            <option value="eligible" data-i18n="txFilterEligible">Eligible only (1x / 3x / 5x)</option>
+            <option value="5" data-i18n="txFilter5">5x only (RWA)</option>
+            <option value="3" data-i18n="txFilter3">3x only (Non-Stable)</option>
+            <option value="1" data-i18n="txFilter1">1x only (Stable)</option>
+            <option value="0" data-i18n="txFilter0">Excluded</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="tx-table">
+          <thead>
+            <tr>
+              <th data-i18n="txColDate">Date (UTC)</th>
+              <th data-i18n="txColRoute">Route</th>
+              <th data-i18n="txColIntegrator">Integrator</th>
+              <th data-i18n="txColRaw">Raw USD</th>
+              <th data-i18n="txColWeight">Weight</th>
+              <th data-i18n="txColElig">Eligible USD</th>
+              <th data-i18n="txColLink">Explorer</th>
+            </tr>
+          </thead>
+          <tbody id="tx-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: Reference Rules -->
+    <section id="panel-rules" class="tab-panel" role="tabpanel" aria-labelledby="tab-rules" hidden>
+      <div class="rules-grid">
+        <div class="card">
+          <h3 data-i18n="rulesBaseTitle">Base Tickets (Jumper Pass Level)</h3>
+          <div class="table-wrap">
+            <table class="data-table" id="level-tiers-table">
+              <thead>
+                <tr>
+                  <th data-i18n="rulesColLevel">Jumper Pass Level</th>
+                  <th data-i18n="rulesColBase">Base Tickets</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="rulesMultTitle">Multiplier (Cumulative Eligible Volume)</h3>
+          <div class="table-wrap">
+            <table class="data-table" id="multiplier-tiers-table">
+              <thead>
+                <tr>
+                  <th data-i18n="rulesColVol">Eligible Volume</th>
+                  <th data-i18n="rulesColMult">Multiplier</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card rules-notes">
+        <h3 data-i18n="rulesNotesTitle">Campaign Rules &amp; Exclusions</h3>
+        <ul id="rules-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js?v=2"></script>
+</body>
+</html>

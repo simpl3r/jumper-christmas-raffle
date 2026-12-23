@@ -1,0 +1,633 @@
+import {
+  LEVEL_TIERS,
+  MULTIPLIER_TIERS,
+  calculateRaffleProgress,
+  classifyTransfer,
+  fetchWalletTransfers,
+} from './calculator.js';
+import { TRANSLATIONS } from './i18n.js';
+
+const fmtUsd = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
+
+const fmtUsdExact = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 2,
+});
+
+const fmtNum = new Intl.NumberFormat('en-US');
+
+const state = {
+  lang: localStorage.getItem('jumper_raffle_lang') === 'ru' ? 'ru' : 'en',
+  activeTab: 'wallet',
+  sourceKind: 'example', // 'example' | 'manual' | 'wallet'
+  lastWalletResult: null,
+  lastClassifiedTxs: [],
+  currentProgress: null,
+};
+
+const els = {
+  langBtns: document.querySelectorAll('.lang-btn'),
+  tabs: document.querySelectorAll('.tab'),
+  panels: document.querySelectorAll('.tab-panel'),
+  workspaceGrid: document.getElementById('workspace-grid'),
+
+  manualLevel: document.getElementById('manual-level'),
+  manualLevelNum: document.getElementById('manual-level-num'),
+  manualLevelHint: document.getElementById('manual-level-hint'),
+  levelChips: document.getElementById('level-chips'),
+  manualStable: document.getElementById('manual-stable'),
+  manualNonstable: document.getElementById('manual-nonstable'),
+  manualRwa: document.getElementById('manual-rwa'),
+  loadExampleBtn: document.getElementById('load-example-btn'),
+  resetManualBtn: document.getElementById('reset-manual-btn'),
+
+  walletForm: document.getElementById('wallet-form'),
+  walletAddress: document.getElementById('wallet-address'),
+  walletLevel: document.getElementById('wallet-level'),
+  walletLevelHint: document.getElementById('wallet-level-hint'),
+  dateStart: document.getElementById('date-start'),
+  dateEnd: document.getElementById('date-end'),
+  filterJumperOnly: document.getElementById('filter-jumper-only'),
+  excludeWraps: document.getElementById('exclude-wraps'),
+  excludeEarn: document.getElementById('exclude-earn'),
+  checkBtn: document.getElementById('check-btn'),
+  copyToManualBtn: document.getElementById('copy-to-manual-btn'),
+  exportJsonBtn: document.getElementById('export-json-btn'),
+  walletStatus: document.getElementById('wallet-status'),
+
+  resultSourceLabel: document.getElementById('result-source-label'),
+  resTotalTickets: document.getElementById('res-total-tickets'),
+  resTicketUnit: document.getElementById('res-ticket-unit'),
+  resEligibilityBadge: document.getElementById('res-eligibility-badge'),
+  resBaseTickets: document.getElementById('res-base-tickets'),
+  resLevelLabel: document.getElementById('res-level-label'),
+  resMultiplier: document.getElementById('res-multiplier'),
+  resEligibleLabel: document.getElementById('res-eligible-label'),
+  resTotalBox: document.getElementById('res-total-box'),
+  resRawLabel: document.getElementById('res-raw-label'),
+
+  bar1x: document.getElementById('bar-1x'),
+  bar3x: document.getElementById('bar-3x'),
+  bar5x: document.getElementById('bar-5x'),
+  bdRaw1x: document.getElementById('bd-raw-1x'),
+  bdRaw3x: document.getElementById('bd-raw-3x'),
+  bdRaw5x: document.getElementById('bd-raw-5x'),
+  bdElig1x: document.getElementById('bd-elig-1x'),
+  bdElig3x: document.getElementById('bd-elig-3x'),
+  bdElig5x: document.getElementById('bd-elig-5x'),
+
+  nextTierTitle: document.getElementById('next-tier-title'),
+  nextTierPct: document.getElementById('next-tier-pct'),
+  nextTierTrack: document.getElementById('next-tier-track'),
+  nextTierFill: document.getElementById('next-tier-fill'),
+  shortcutGrid: document.getElementById('shortcut-grid'),
+  sc1x: document.getElementById('sc-1x'),
+  sc3x: document.getElementById('sc-3x'),
+  sc5x: document.getElementById('sc-5x'),
+
+  txCard: document.getElementById('tx-card'),
+  txSummary: document.getElementById('tx-summary'),
+  txFilterSelect: document.getElementById('tx-filter-select'),
+  txTbody: document.getElementById('tx-tbody'),
+
+  levelTiersTable: document.querySelector('#level-tiers-table tbody'),
+  multiplierTiersTable: document.querySelector('#multiplier-tiers-table tbody'),
+  rulesList: document.getElementById('rules-list'),
+};
+
+function t() {
+  return TRANSLATIONS[state.lang];
+}
+
+function getReasonLabel(tx) {
+  const dict = t();
+  switch (tx.reasonCode) {
+    case 'non_evm': return dict.reasonNonEvm;
+    case 'non_jumper': return dict.reasonNonJumper(tx.integrator);
+    case 'wrap': return dict.reasonWrap;
+    case 'earn': return dict.reasonEarn;
+    case 'no_usd': return dict.reasonNoUsd;
+    case 'rwa_5x': return dict.reasonRwa5x;
+    case 'stable_1x': return dict.reasonStable1x;
+    case 'rwa_no_tag_3x': return dict.reasonRwaNoTag3x;
+    default: return dict.reasonNonStable3x;
+  }
+}
+
+function applyLanguage(lang) {
+  state.lang = lang === 'ru' ? 'ru' : 'en';
+  localStorage.setItem('jumper_raffle_lang', state.lang);
+  document.documentElement.lang = state.lang;
+
+  const dict = t();
+  document.title = dict.pageTitle;
+
+  els.langBtns.forEach((btn) => {
+    const active = btn.dataset.lang === state.lang;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+
+  document.querySelectorAll('[data-i18n]').forEach((node) => {
+    const key = node.dataset.i18n;
+    if (typeof dict[key] === 'string') {
+      node.textContent = dict[key];
+    }
+  });
+
+  // Rules list (contains safe static strong/code formatting from local i18n dictionary)
+  els.rulesList.replaceChildren();
+  dict.rulesItems.forEach((html) => {
+    const li = document.createElement('li');
+    li.innerHTML = html;
+    els.rulesList.appendChild(li);
+  });
+
+  if (state.activeTab === 'wallet' && state.lastWalletResult) {
+    renderProgress(state.lastWalletResult.progress);
+    renderTransactionsTable();
+  } else {
+    recalcManual(state.sourceKind === 'example');
+  }
+}
+
+function renderLevelChips(currentLevel) {
+  els.levelChips.replaceChildren();
+  LEVEL_TIERS.forEach((tier) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isActive = currentLevel >= tier.min && currentLevel <= tier.max;
+    btn.className = `tier-chip${isActive ? ' active' : ''}`;
+    btn.textContent = `${tier.label.replace('Level ', '')} (${tier.tickets})`;
+    btn.addEventListener('click', () => {
+      const targetLvl = tier.min === 0 ? 1 : tier.min;
+      els.manualLevel.value = String(Math.min(40, targetLvl));
+      els.manualLevelNum.value = String(targetLvl);
+      state.sourceKind = 'manual';
+      recalcManual(false);
+    });
+    els.levelChips.appendChild(btn);
+  });
+}
+
+function switchTab(tabName) {
+  state.activeTab = tabName;
+  els.tabs.forEach((btn) => {
+    const isActive = btn.dataset.tab === tabName;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+  });
+
+  const isRules = tabName === 'rules';
+  els.workspaceGrid.hidden = isRules;
+
+  els.panels.forEach((panel) => {
+    const isActive = panel.id === `panel-${tabName}`;
+    panel.classList.toggle('active', isActive);
+    panel.hidden = !isActive;
+  });
+
+  if (tabName === 'manual') {
+    els.txCard.hidden = true;
+    recalcManual(state.sourceKind === 'example');
+  } else if (tabName === 'wallet') {
+    if (state.lastWalletResult) {
+      state.sourceKind = 'wallet';
+      renderProgress(state.lastWalletResult.progress);
+      els.txCard.hidden = false;
+    } else {
+      els.txCard.hidden = true;
+    }
+  } else {
+    els.txCard.hidden = true;
+  }
+}
+
+function setStatus(message, type = 'info') {
+  els.walletStatus.textContent = message;
+  els.walletStatus.className = `status-banner${type !== 'info' ? ` ${type}` : ''}`;
+  els.walletStatus.hidden = !message;
+}
+
+function renderReferenceTables(progress) {
+  els.levelTiersTable.replaceChildren();
+  LEVEL_TIERS.forEach((tier) => {
+    const tr = document.createElement('tr');
+    if (progress && progress.levelTier.label === tier.label) {
+      tr.className = 'active-tier';
+    }
+    const td1 = document.createElement('td');
+    td1.textContent = tier.label;
+    const td2 = document.createElement('td');
+    td2.textContent = String(tier.tickets);
+    tr.append(td1, td2);
+    els.levelTiersTable.appendChild(tr);
+  });
+
+  els.multiplierTiersTable.replaceChildren();
+  MULTIPLIER_TIERS.forEach((tier) => {
+    const tr = document.createElement('tr');
+    if (progress && progress.multiplierTier && progress.multiplierTier.label === tier.label) {
+      tr.className = 'active-tier';
+    }
+    const td1 = document.createElement('td');
+    td1.textContent = tier.label;
+    const td2 = document.createElement('td');
+    td2.textContent = `${tier.multiplier}x`;
+    tr.append(td1, td2);
+    els.multiplierTiersTable.appendChild(tr);
+  });
+}
+
+function renderProgress(progress) {
+  state.currentProgress = progress;
+  const dict = t();
+
+  if (state.sourceKind === 'wallet' && state.lastWalletResult) {
+    const { shortAddr, eligibleCount, totalCount } = state.lastWalletResult;
+    els.resultSourceLabel.textContent = dict.sourceWallet(shortAddr, eligibleCount, totalCount);
+  } else if (state.sourceKind === 'example') {
+    els.resultSourceLabel.textContent = dict.sourceExample;
+  } else {
+    els.resultSourceLabel.textContent = dict.sourceManual;
+  }
+
+  els.resTotalTickets.textContent = fmtNum.format(progress.totalTickets);
+  els.resTicketUnit.textContent = progress.totalTickets === 1 ? dict.unitTicketOne : dict.unitTickets;
+  els.resBaseTickets.textContent = fmtNum.format(progress.baseTickets);
+  els.resLevelLabel.textContent = dict.formulaLevelSub(progress.level, progress.levelTier.label);
+  els.resMultiplier.textContent = `${progress.multiplier}x`;
+  els.resEligibleLabel.textContent = dict.formulaEligSub(fmtUsd.format(progress.eligible.totalUsd));
+  els.resTotalBox.textContent = fmtNum.format(progress.totalTickets);
+  els.resRawLabel.textContent = dict.formulaRawSub(fmtUsd.format(progress.raw.totalUsd));
+
+  if (progress.isEligible) {
+    els.resEligibilityBadge.textContent = dict.badgeEligible;
+    els.resEligibilityBadge.className = 'badge badge-success';
+  } else {
+    const need = Math.ceil(1000 - progress.eligible.totalUsd);
+    els.resEligibilityBadge.textContent = dict.badgeNotEligible(fmtUsd.format(need));
+    els.resEligibilityBadge.className = 'badge badge-warn';
+  }
+
+  // Breakdown bars
+  const totalElig = progress.eligible.totalUsd || 1;
+  const p1 = (progress.eligible.stable1xUsd / totalElig) * 100;
+  const p3 = (progress.eligible.nonStable3xUsd / totalElig) * 100;
+  const p5 = (progress.eligible.rwa5xUsd / totalElig) * 100;
+
+  els.bar1x.style.width = `${progress.eligible.totalUsd ? p1 : 0}%`;
+  els.bar3x.style.width = `${progress.eligible.totalUsd ? p3 : 0}%`;
+  els.bar5x.style.width = `${progress.eligible.totalUsd ? p5 : 0}%`;
+
+  els.bdRaw1x.textContent = fmtUsd.format(progress.raw.stable1xUsd);
+  els.bdRaw3x.textContent = fmtUsd.format(progress.raw.nonStable3xUsd);
+  els.bdRaw5x.textContent = fmtUsd.format(progress.raw.rwa5xUsd);
+  els.bdElig1x.textContent = fmtUsd.format(progress.eligible.stable1xUsd);
+  els.bdElig3x.textContent = fmtUsd.format(progress.eligible.nonStable3xUsd);
+  els.bdElig5x.textContent = fmtUsd.format(progress.eligible.rwa5xUsd);
+
+  // Compact next multiplier progress
+  if (progress.nextTierProgress) {
+    const nt = progress.nextTierProgress;
+    const pct = Math.round(nt.progressPct);
+    els.nextTierTitle.textContent = dict.nextTierHeader(
+      nt.multiplier,
+      fmtUsd.format(nt.requiredEligibleUsd),
+      fmtNum.format(nt.ticketGain),
+    );
+    els.nextTierPct.textContent = `${pct}%`;
+    els.nextTierTrack.setAttribute('aria-valuenow', String(pct));
+    els.nextTierFill.style.width = `${pct}%`;
+    els.shortcutGrid.hidden = false;
+    els.sc1x.textContent = fmtUsd.format(nt.equivalentRawUsd.stable1x);
+    els.sc3x.textContent = fmtUsd.format(nt.equivalentRawUsd.nonStable3x);
+    els.sc5x.textContent = fmtUsd.format(nt.equivalentRawUsd.rwa5x);
+  } else {
+    els.nextTierTitle.textContent = dict.nextTierMaxTitle;
+    els.nextTierPct.textContent = '100%';
+    els.nextTierTrack.setAttribute('aria-valuenow', '100');
+    els.nextTierFill.style.width = '100%';
+    els.shortcutGrid.hidden = true;
+  }
+
+  renderReferenceTables(progress);
+}
+
+function renderTransactionsTable() {
+  const dict = t();
+  if (state.lastWalletResult) {
+    const { totalCount, eligibleCount } = state.lastWalletResult;
+    els.txSummary.textContent = dict.txSummary(totalCount, eligibleCount, totalCount - eligibleCount);
+  }
+
+  const filter = els.txFilterSelect.value;
+  const rows = state.lastClassifiedTxs.filter((tx) => {
+    if (filter === 'all') return true;
+    if (filter === 'eligible') return tx.weight > 0;
+    return String(tx.weight) === filter;
+  });
+
+  els.txTbody.replaceChildren();
+
+  if (rows.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 7;
+    td.className = 'muted';
+    td.textContent = dict.txEmpty;
+    tr.appendChild(td);
+    els.txTbody.appendChild(tr);
+    return;
+  }
+
+  rows.forEach((tx) => {
+    const tr = document.createElement('tr');
+    const reasonText = getReasonLabel(tx);
+
+    const tdDate = document.createElement('td');
+    tdDate.textContent = tx.timestamp
+      ? new Date(tx.timestamp * 1000).toISOString().replace('T', ' ').slice(0, 16)
+      : '—';
+
+    const tdRoute = document.createElement('td');
+    tdRoute.textContent = `${tx.fromSymbol} (${tx.fromChainId}) → ${tx.toSymbol} (${tx.toChainId})`;
+
+    const tdInt = document.createElement('td');
+    tdInt.textContent = tx.integrator || '—';
+
+    const tdRaw = document.createElement('td');
+    tdRaw.textContent = fmtUsdExact.format(tx.rawUsd);
+
+    const tdWeight = document.createElement('td');
+    const pill = document.createElement('span');
+    pill.className = `weight-pill w-${tx.weight}`;
+    pill.textContent = tx.weight > 0 ? `${tx.weight}x` : '0x';
+    pill.title = reasonText;
+    tdWeight.appendChild(pill);
+
+    const tdElig = document.createElement('td');
+    tdElig.textContent = tx.weight > 0 ? fmtUsdExact.format(tx.eligibleUsd) : reasonText;
+
+    const tdLink = document.createElement('td');
+    if (tx.explorerUrl) {
+      const a = document.createElement('a');
+      a.href = tx.explorerUrl;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = 'LI.FI Scan ↗';
+      tdLink.appendChild(a);
+    } else {
+      tdLink.textContent = '—';
+    }
+
+    tr.append(tdDate, tdRoute, tdInt, tdRaw, tdWeight, tdElig, tdLink);
+    els.txTbody.appendChild(tr);
+  });
+}
+
+function recalcManual(isExample = false) {
+  state.sourceKind = isExample ? 'example' : 'manual';
+  const level = Math.max(0, Number(els.manualLevelNum.value) || 0);
+  const progress = calculateRaffleProgress({
+    level,
+    rawStableUsd: Number(els.manualStable.value) || 0,
+    rawNonStableUsd: Number(els.manualNonstable.value) || 0,
+    rawRwaUsd: Number(els.manualRwa.value) || 0,
+  });
+
+  els.manualLevelHint.textContent = t().levelHintText(progress.baseTickets, progress.levelTier.label);
+  renderLevelChips(level);
+  renderProgress(progress);
+}
+
+async function handleWalletCheck(event) {
+  event.preventDefault();
+  const dict = t();
+  const wallet = els.walletAddress.value.trim();
+
+  if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) {
+    setStatus(dict.statusInvalidAddr, 'error');
+    els.walletAddress.focus();
+    return;
+  }
+
+  const startMs = Date.parse(`${els.dateStart.value}Z`);
+  const endMs = Date.parse(`${els.dateEnd.value}Z`);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs >= endMs) {
+    setStatus(dict.statusInvalidDates, 'error');
+    return;
+  }
+
+  els.checkBtn.disabled = true;
+  setStatus(dict.statusLoading);
+
+  try {
+    const rawTxs = await fetchWalletTransfers({
+      wallet,
+      fromTimestampSec: Math.floor(startMs / 1000),
+      toTimestampSec: Math.floor(endMs / 1000),
+      onProgress: ({ page, count }) => {
+        setStatus(dict.statusLoadingPage(page, count));
+      },
+    });
+
+    const opts = {
+      jumperOnly: els.filterJumperOnly.checked,
+      excludeWraps: els.excludeWraps.checked,
+      excludeEarn: els.excludeEarn.checked,
+    };
+
+    const classified = rawTxs.map((tx) => classifyTransfer(tx, opts));
+    classified.sort((a, b) => b.timestamp - a.timestamp);
+
+    let rawStableUsd = 0;
+    let rawNonStableUsd = 0;
+    let rawRwaUsd = 0;
+    let eligibleCount = 0;
+
+    classified.forEach((tx) => {
+      if (tx.weight === 1) {
+        rawStableUsd += tx.rawUsd;
+        eligibleCount += 1;
+      } else if (tx.weight === 3) {
+        rawNonStableUsd += tx.rawUsd;
+        eligibleCount += 1;
+      } else if (tx.weight === 5) {
+        rawRwaUsd += tx.rawUsd;
+        eligibleCount += 1;
+      }
+    });
+
+    const level = Math.max(0, Number(els.walletLevel.value) || 0);
+    const progress = calculateRaffleProgress({
+      level,
+      rawStableUsd,
+      rawNonStableUsd,
+      rawRwaUsd,
+    });
+
+    const shortAddr = `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
+    state.lastClassifiedTxs = classified;
+    state.lastWalletResult = {
+      wallet,
+      shortAddr,
+      eligibleCount,
+      totalCount: classified.length,
+      progress,
+    };
+    state.sourceKind = 'wallet';
+
+    renderProgress(progress);
+    els.txCard.hidden = false;
+    els.copyToManualBtn.hidden = false;
+    els.exportJsonBtn.hidden = false;
+    renderTransactionsTable();
+
+    setStatus(
+      classified.length > 0 ? dict.statusDone(classified.length, eligibleCount) : dict.statusEmpty,
+      'success',
+    );
+
+    // Non-blocking analytics tracking for prod/local stats
+    trackWalletCheck({
+      wallet,
+      rawVolumeUsd: {
+        stable: progress.raw.stable1xUsd,
+        nonStable: progress.raw.nonStable3xUsd,
+        rwa: progress.raw.rwa5xUsd,
+        total: progress.raw.totalUsd,
+      },
+      eligibleVolumeUsd: progress.eligible.totalUsd,
+      multiplier: progress.multiplier,
+      eligibleTxCount: eligibleCount,
+      totalTxCount: classified.length,
+      lang: state.lang,
+    });
+  } catch (err) {
+    setStatus(dict.statusError(err.message), 'error');
+  } finally {
+    els.checkBtn.disabled = false;
+  }
+}
+
+function trackWalletCheck(payload) {
+  try {
+    fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Analytics must never interrupt wallet checking
+  }
+}
+
+// Event listeners
+els.langBtns.forEach((btn) => {
+  btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+});
+
+els.tabs.forEach((btn) => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+els.manualLevel.addEventListener('input', () => {
+  els.manualLevelNum.value = els.manualLevel.value;
+  recalcManual(false);
+});
+
+els.manualLevelNum.addEventListener('input', () => {
+  const val = Math.max(0, Math.min(100, Number(els.manualLevelNum.value) || 0));
+  els.manualLevel.value = String(Math.min(40, val));
+  recalcManual(false);
+});
+
+[els.manualStable, els.manualNonstable, els.manualRwa].forEach((input) => {
+  input.addEventListener('input', () => recalcManual(false));
+});
+
+document.querySelectorAll('.quick-adds').forEach((group) => {
+  const targetInput = document.getElementById(group.dataset.target);
+  group.querySelectorAll('.chip-add').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const current = Math.max(0, Number(targetInput.value) || 0);
+      targetInput.value = String(current + Number(btn.dataset.add));
+      recalcManual(false);
+    });
+  });
+});
+
+els.loadExampleBtn.addEventListener('click', () => {
+  els.manualLevel.value = '23';
+  els.manualLevelNum.value = '23';
+  els.manualStable.value = '40000';
+  els.manualNonstable.value = '30000';
+  els.manualRwa.value = '10000';
+  recalcManual(true);
+});
+
+els.resetManualBtn.addEventListener('click', () => {
+  els.manualLevel.value = '1';
+  els.manualLevelNum.value = '1';
+  els.manualStable.value = '0';
+  els.manualNonstable.value = '0';
+  els.manualRwa.value = '0';
+  recalcManual(false);
+});
+
+els.walletForm.addEventListener('submit', handleWalletCheck);
+
+els.walletLevel.addEventListener('input', () => {
+  if (state.lastWalletResult) {
+    const { raw } = state.lastWalletResult.progress;
+    state.lastWalletResult.progress = calculateRaffleProgress({
+      level: Number(els.walletLevel.value) || 0,
+      rawStableUsd: raw.stable1xUsd,
+      rawNonStableUsd: raw.nonStable3xUsd,
+      rawRwaUsd: raw.rwa5xUsd,
+    });
+    renderProgress(state.lastWalletResult.progress);
+  }
+});
+
+els.copyToManualBtn.addEventListener('click', () => {
+  if (!state.lastWalletResult) return;
+  const { progress } = state.lastWalletResult;
+  els.manualLevel.value = String(Math.min(40, progress.level));
+  els.manualLevelNum.value = String(progress.level);
+  els.manualStable.value = String(Math.round(progress.raw.stable1xUsd));
+  els.manualNonstable.value = String(Math.round(progress.raw.nonStable3xUsd));
+  els.manualRwa.value = String(Math.round(progress.raw.rwa5xUsd));
+  state.sourceKind = 'manual';
+  switchTab('manual');
+});
+
+els.exportJsonBtn.addEventListener('click', () => {
+  if (!state.lastWalletResult) return;
+  const payload = {
+    campaign: 'jumper-christmas-raffle',
+    exportedAt: new Date().toISOString(),
+    wallet: state.lastWalletResult.wallet,
+    summary: state.lastWalletResult.progress,
+    transactions: state.lastClassifiedTxs,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `jumper-raffle-${state.lastWalletResult.wallet.slice(0, 8)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+els.txFilterSelect.addEventListener('change', renderTransactionsTable);
+
+// Init
+applyLanguage(state.lang);
