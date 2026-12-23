@@ -138,7 +138,7 @@ input[type="number"] {
 
 /* Header */
 .site-header {
-  padding: 20px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(16px);
   position: sticky;
@@ -152,30 +152,31 @@ input[type="number"] {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 11px;
 }
 
 .brand-logo {
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   display: grid;
   place-items: center;
   color: #fff;
   background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.35);
 }
 
 h1 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.14rem;
   font-weight: 750;
+  line-height: 1.2;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -215,8 +216,8 @@ h3 {
 }
 
 .pill {
-  font-size: 0.78rem;
-  padding: 6px 12px;
+  font-size: 0.75rem;
+  padding: 4px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
@@ -267,7 +268,7 @@ h3 {
   display: inline-flex;
   gap: 6px;
   padding: 5px;
-  margin: 22px 0 20px;
+  margin: 14px 0 14px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border);
@@ -310,7 +311,7 @@ h3 {
   flex-direction: column;
   gap: 16px;
   position: sticky;
-  top: 96px;
+  top: 72px;
 }
 
 /* Cards */
@@ -1338,21 +1339,21 @@ main.container {
 @media (max-width: 768px) {
   .site-header {
     position: static;
-    padding: 12px 0;
+    padding: 8px 0;
   }
 
   .header-inner {
-    gap: 10px;
+    gap: 6px;
   }
 
   .brand {
-    gap: 10px;
+    gap: 8px;
   }
 
   .brand-logo {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
     flex-shrink: 0;
   }
 
