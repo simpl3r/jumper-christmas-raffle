@@ -24,7 +24,7 @@ const fmtNum = new Intl.NumberFormat('en-US');
 const TX_PAGE_SIZE = 10;
 
 const state = {
-  lang: localStorage.getItem('jumper_raffle_lang') === 'ru' ? 'ru' : 'en',
+  lang: 'en',
   activeTab: 'wallet',
   sourceKind: 'example', // 'example' | 'manual' | 'wallet'
   lastWalletResult: null,
@@ -133,10 +133,9 @@ function getReasonLabel(tx) {
   }
 }
 
-function applyLanguage(lang) {
-  state.lang = lang === 'ru' ? 'ru' : 'en';
-  localStorage.setItem('jumper_raffle_lang', state.lang);
-  document.documentElement.lang = state.lang;
+function applyLanguage() {
+  state.lang = 'en';
+  document.documentElement.lang = 'en';
 
   const dict = t();
   document.title = dict.pageTitle;
