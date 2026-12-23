@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9B4DFF"/>
+      <stop offset="55%" stop-color="#E139F5"/>
+      <stop offset="100%" stop-color="#FF57B9"/>
+    </linearGradient>
+    <linearGradient id="inner" x1="16" y1="14" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F3D9FF"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+  <!-- Stylized Raffle Ticket with Sparkle -->
+  <path d="M16 24C16 21.7909 17.7909 20 20 20H44C46.2091 20 48 21.7909 48 24V27.5C45.7909 27.5 44 29.2909 44 31.5C44 33.7091 45.7909 35.5 48 35.5V40C48 42.2091 46.2091 44 44 44H20C17.7909 44 16 42.2091 16 40V35.5C18.2091 35.5 20 33.7091 20 31.5C20 29.2909 18.2091 27.5 16 27.5V24Z" fill="url(#inner)"/>
+  <!-- Christmas Star / Sparkle inside ticket -->
+  <path d="M32 24.5L33.9 29.6L39 31.5L33.9 33.4L32 38.5L30.1 33.4L25 31.5L30.1 29.6L32 24.5Z" fill="#7B2FFF"/>
+</svg>
