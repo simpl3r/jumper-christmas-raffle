@@ -42,6 +42,7 @@ html {
   background: radial-gradient(ellipse 90% 60% at 50% -10%, #1d1245 0%, var(--bg) 65%);
   color: var(--text);
   line-height: 1.5;
+  scrollbar-gutter: stable;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -176,18 +177,21 @@ h1 {
   font-size: 1.25rem;
   font-weight: 750;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 h2 {
   margin: 0 0 4px;
   font-size: 1.12rem;
   letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 h3 {
   margin: 0 0 12px;
   font-size: 0.96rem;
   font-weight: 650;
+  text-wrap: balance;
 }
 
 .subtitle,
@@ -888,6 +892,9 @@ code {
   background: linear-gradient(180deg, #1b1338 0%, #100b24 100%);
   color: var(--text);
   width: min(92vw, 720px);
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72);
 }
 
@@ -1295,7 +1302,27 @@ main.container {
 }
 
 .credit-heart {
-  color: #f43f8e;
+  color: #a855f7;
+}
+
+.tx-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
+:focus-visible {
+  outline: 2px solid #c084fc;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media (max-width: 920px) {
