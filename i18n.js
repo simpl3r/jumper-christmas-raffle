@@ -79,7 +79,6 @@ export const TRANSLATIONS = {
     optExcludeEarn: 'Exclude Jumper Earn & Perps',
     btnCheckWallet: 'Check Wallet',
     btnCopyToManual: 'Open in Calculator',
-    btnExportJson: 'Export JSON',
 
     statusInvalidAddr: 'Enter a valid EVM address starting with 0x (42 characters).',
     statusInvalidDates: 'Check dates: start date must be earlier than end date.',
@@ -218,7 +217,6 @@ export const TRANSLATIONS = {
     optExcludeEarn: 'Исключить Jumper Earn и Perps',
     btnCheckWallet: 'Проверить кошелёк',
     btnCopyToManual: 'Открыть в калькуляторе',
-    btnExportJson: 'Экспорт JSON',
 
     statusInvalidAddr: 'Введите корректный адрес в формате 0x... (42 символа).',
     statusInvalidDates: 'Проверьте даты: дата начала должна быть раньше даты окончания.',

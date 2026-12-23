@@ -60,7 +60,6 @@ const els = {
   excludeEarn: document.getElementById('exclude-earn'),
   checkBtn: document.getElementById('check-btn'),
   copyToManualBtn: document.getElementById('copy-to-manual-btn'),
-  exportJsonBtn: document.getElementById('export-json-btn'),
   walletStatus: document.getElementById('wallet-status'),
 
   resultSourceLabel: document.getElementById('result-source-label'),
@@ -591,7 +590,6 @@ async function handleWalletCheck(event) {
     renderProgress(progress);
     els.txCard.hidden = false;
     els.copyToManualBtn.hidden = false;
-    els.exportJsonBtn.hidden = false;
     renderTransactionsTable();
 
     setStatus(
@@ -741,24 +739,6 @@ els.copyToManualBtn.addEventListener('click', () => {
   els.manualRwa.value = String(Math.round(progress.raw.rwa5xUsd));
   state.sourceKind = 'manual';
   switchTab('manual');
-});
-
-els.exportJsonBtn.addEventListener('click', () => {
-  if (!state.lastWalletResult) return;
-  const payload = {
-    campaign: 'jumper-christmas-raffle',
-    exportedAt: new Date().toISOString(),
-    wallet: state.lastWalletResult.wallet,
-    summary: state.lastWalletResult.progress,
-    transactions: state.lastClassifiedTxs,
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `jumper-raffle-${state.lastWalletResult.wallet.slice(0, 8)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
 });
 
 els.txFilterSelect.addEventListener('change', () => {
