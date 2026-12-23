@@ -309,7 +309,22 @@ export function renderShareTicketCanvas(canvas, { progress, shortAddr, sourceKin
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  drawSparkle(ctx, stubCenterX, embY, 30, 10, '#ffffff');
+  // Official Jumper vector mark inside circular emblem
+  ctx.save();
+  const markSize = 54;
+  const scale = markSize / 64;
+  ctx.translate(stubCenterX - markSize / 2, embY - (65 * scale) / 2);
+  ctx.scale(scale, scale);
+  const jumperPathTop = new Path2D(
+    'M23.3122 18.3848L34.626 7.07106L31.7976 4.2427C26.1407 -1.41415 20.4839 -1.41419 14.8267 4.24232L11.9985 7.07106L23.3122 18.3848Z',
+  );
+  const jumperPathBottom = new Path2D(
+    'M34.626 35.3554C33.3754 36.6396 11.9985 57.9828 11.9985 57.9828L14.827 60.8113C17.6554 63.6397 26.1405 66.4683 31.7974 60.8114L54.425 38.1839C57.2534 35.3554 57.2534 29.6986 54.425 26.8702L40.2828 12.728L28.9691 24.0417C28.9691 24.0417 33.2117 28.2843 34.626 29.6986C36.0402 31.1128 35.8766 34.0713 34.626 35.3554Z',
+  );
+  ctx.fillStyle = '#ffffff';
+  ctx.fill(jumperPathTop);
+  ctx.fill(jumperPathBottom);
+  ctx.restore();
 
   ctx.textAlign = 'center';
   ctx.font = '800 20px "Plus Jakarta Sans", -apple-system, sans-serif';
