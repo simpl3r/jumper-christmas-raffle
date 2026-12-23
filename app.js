@@ -6,6 +6,7 @@ import {
   fetchWalletTransfers,
 } from './calculator.js';
 import { TRANSLATIONS } from './i18n.js';
+import { renderShareTicketCanvas, buildXShareIntentUrl } from './share-card.js';
 
 const fmtUsd = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -103,6 +104,15 @@ const els = {
   levelTiersTable: document.querySelector('#level-tiers-table tbody'),
   multiplierTiersTable: document.querySelector('#multiplier-tiers-table tbody'),
   rulesList: document.getElementById('rules-list'),
+
+  openShareBtn: document.getElementById('open-share-btn'),
+  shareModal: document.getElementById('share-modal'),
+  closeShareBtn: document.getElementById('close-share-btn'),
+  shareCanvas: document.getElementById('share-canvas'),
+  downloadCardBtn: document.getElementById('download-card-btn'),
+  copyCardBtn: document.getElementById('copy-card-btn'),
+  postXBtn: document.getElementById('post-x-btn'),
+  shareFeedback: document.getElementById('share-feedback'),
 };
 
 function t() {
@@ -754,6 +764,57 @@ els.exportJsonBtn.addEventListener('click', () => {
 els.txFilterSelect.addEventListener('change', () => {
   state.txPage = 1;
   renderTransactionsTable();
+});
+
+// Shareable X Ticket Card modal
+function openShareModal() {
+  if (!state.currentProgress) return;
+  const shortAddr = state.sourceKind === 'wallet' && state.lastWalletResult
+    ? state.lastWalletResult.shortAddr
+    : null;
+
+  renderShareTicketCanvas(els.shareCanvas, {
+    progress: state.currentProgress,
+    shortAddr,
+    sourceKind: state.sourceKind,
+  });
+
+  els.postXBtn.href = buildXShareIntentUrl({
+    progress: state.currentProgress,
+    lang: state.lang,
+  });
+  els.shareFeedback.hidden = true;
+  els.shareModal.showModal();
+}
+
+els.openShareBtn.addEventListener('click', openShareModal);
+els.closeShareBtn.addEventListener('click', () => els.shareModal.close());
+els.shareModal.addEventListener('click', (e) => {
+  if (e.target === els.shareModal) els.shareModal.close();
+});
+
+els.downloadCardBtn.addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.download = `jumper-christmas-raffle-${state.currentProgress?.totalTickets ?? 0}-tickets.png`;
+  link.href = els.shareCanvas.toDataURL('image/png');
+  link.click();
+});
+
+els.copyCardBtn.addEventListener('click', async () => {
+  const dict = t();
+  try {
+    if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+      throw new Error('ClipboardItem unsupported');
+    }
+    const blob = await new Promise((resolve) => els.shareCanvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Canvas export failed');
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    els.shareFeedback.textContent = dict.shareCopied;
+    els.shareFeedback.hidden = false;
+  } catch {
+    els.shareFeedback.textContent = dict.shareCopyFailed;
+    els.shareFeedback.hidden = false;
+  }
 });
 
 // Init

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
@@ -290,6 +290,9 @@
 
           <div class="cap-row">
             <span class="badge badge-neutral" data-i18n="badgeCap">Max win cap: 25 tickets ($500)</span>
+            <button type="button" id="open-share-btn" class="btn btn-share" data-i18n="btnShareCard">
+              Share Ticket Card
+            </button>
           </div>
 
           <div class="checklist-bar">
@@ -435,6 +438,28 @@
     </section>
   </main>
 
-  <script type="module" src="./app.js?v=4"></script>
+  <!-- Shareable Ticket Card Modal -->
+  <dialog id="share-modal" class="share-modal" aria-labelledby="share-modal-title">
+    <div class="share-modal-inner">
+      <div class="share-modal-head">
+        <div>
+          <h3 id="share-modal-title" data-i18n="shareTitle">Your Raffle Ticket Card</h3>
+          <p class="muted" data-i18n="shareSubtitle">Download or copy the PNG and attach it to your post on X.</p>
+        </div>
+        <button type="button" id="close-share-btn" class="modal-close-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="share-preview-wrap">
+        <canvas id="share-canvas" width="1200" height="675"></canvas>
+      </div>
+      <div class="share-modal-actions">
+        <button type="button" id="download-card-btn" class="btn btn-primary" data-i18n="btnDownloadPng">Download PNG</button>
+        <button type="button" id="copy-card-btn" class="btn btn-secondary" data-i18n="btnCopyImg">Copy Image</button>
+        <a id="post-x-btn" class="btn btn-x" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer" data-i18n="btnPostX">Post on X ↗</a>
+      </div>
+      <p class="share-feedback muted" id="share-feedback" hidden></p>
+    </div>
+  </dialog>
+
+  <script type="module" src="./app.js?v=5"></script>
 </body>
 </html>
