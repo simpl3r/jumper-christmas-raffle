@@ -375,16 +375,28 @@ export function renderShareTicketCanvas(canvas, { progress, shortAddr, sourceKin
 }
 
 export function buildXShareIntentUrl({ progress, lang }) {
-  const checkerUrl = 'https://jumper-christmas-checker.vercel.app';
-  const missionUrl = 'https://jumper.xyz/missions/jumper-christmas-raffle';
   const tickets = fmtNum.format(progress.totalTickets);
   const elig = fmtUsd.format(progress.eligible.totalUsd);
 
+  const shareParams = new URLSearchParams({
+    t: String(Math.round(progress.totalTickets)),
+    b: String(Math.round(progress.baseTickets)),
+    m: String(Math.round(progress.multiplier)),
+    l: String(Math.round(progress.level)),
+    e: String(Math.round(progress.eligible.totalUsd)),
+    r: String(Math.round(progress.raw.totalUsd)),
+    s1: String(Math.round(progress.raw.stable1xUsd)),
+    s3: String(Math.round(progress.raw.nonStable3xUsd)),
+    s5: String(Math.round(progress.raw.rwa5xUsd)),
+  });
+  const dynamicShareUrl = `https://jumper-christmas-checker.vercel.app/share?${shareParams.toString()}`;
+
+  // Keep dynamicShareUrl as the ONLY URL in the tweet so X renders the personalized Holiday Pass card automatically!
   const text =
     lang === 'ru'
-      ? `Мой прогресс в @jumperapp Christmas Raffle: ${tickets} билетов (множитель ${progress.multiplier}x · ${elig} eligible volume) 🎄🎟️\n\nМиссия: ${missionUrl}\nПроверить свой кошелёк: ${checkerUrl}`
-      : `My @jumperapp Christmas Raffle progress: ${tickets} raffle tickets (${progress.multiplier}x multiplier · ${elig} eligible volume) 🎄🎟️\n\nMission: ${missionUrl}\nCheck your wallet: ${checkerUrl}`;
+      ? `Мой прогресс в @jumperapp Christmas Raffle: ${tickets} билетов (множитель ${progress.multiplier}x · ${elig} eligible volume) 🎄🎟️\n\nПроверить свой кошелёк:`
+      : `My @jumperapp Christmas Raffle progress: ${tickets} raffle tickets (${progress.multiplier}x multiplier · ${elig} eligible volume) 🎄🎟️\n\nCheck your wallet:`;
 
-  const params = new URLSearchParams({ text });
+  const params = new URLSearchParams({ text, url: dynamicShareUrl });
   return `https://x.com/intent/tweet?${params.toString()}`;
 }

@@ -1,5 +1,8 @@
 {
-  "name": "jumper-raffle-calculator",
+  "name": "jumper-christmas-raffle",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@vercel/og": "^0.6.8"
+  }
 }
