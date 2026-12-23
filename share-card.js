@@ -280,15 +280,11 @@ export function renderShareTicketCanvas(canvas, { progress, shortAddr, sourceKin
     curX += pw + 10;
   });
 
-  // Bottom footer bar inside ticket
+  // Bottom footer bar inside ticket (privacy-safe: no wallet address)
   const footY = ty + th - 40;
   ctx.font = '600 15px "JetBrains Mono", monospace';
   ctx.fillStyle = '#a59cc9';
-  const walletLabel =
-    sourceKind === 'wallet' && shortAddr
-      ? `WALLET  ${shortAddr}`
-      : 'SIMULATION  ·  JUMPER CHRISTMAS RAFFLE';
-  ctx.fillText(walletLabel, leftX, footY);
+  ctx.fillText('JUMPER CHRISTMAS RAFFLE · 2026', leftX, footY);
 
   ctx.font = '600 15px "Plus Jakarta Sans", -apple-system, sans-serif';
   ctx.fillStyle = '#e9d5ff';
@@ -364,15 +360,16 @@ export function renderShareTicketCanvas(canvas, { progress, shortAddr, sourceKin
 }
 
 export function buildXShareIntentUrl({ progress, lang }) {
-  const url = 'https://jumper-christmas-checker.vercel.app';
+  const checkerUrl = 'https://jumper-christmas-checker.vercel.app';
+  const missionUrl = 'https://jumper.xyz/missions/jumper-christmas-raffle';
   const tickets = fmtNum.format(progress.totalTickets);
   const elig = fmtUsd.format(progress.eligible.totalUsd);
 
   const text =
     lang === 'ru'
-      ? `Мой прогресс в @JumperExchange Christmas Raffle: ${tickets} билетов (множитель ${progress.multiplier}x · ${elig} eligible volume) 🎄🎟️\n\nПроверить свой кошелёк:`
-      : `My @JumperExchange Christmas Raffle progress: ${tickets} raffle tickets (${progress.multiplier}x multiplier · ${elig} eligible volume) 🎄🎟️\n\nCheck your wallet:`;
+      ? `Мой прогресс в @JumperExchange Christmas Raffle: ${tickets} билетов (множитель ${progress.multiplier}x · ${elig} eligible volume) 🎄🎟️\n\nМиссия: ${missionUrl}\nПроверить свой кошелёк: ${checkerUrl}`
+      : `My @JumperExchange Christmas Raffle progress: ${tickets} raffle tickets (${progress.multiplier}x multiplier · ${elig} eligible volume) 🎄🎟️\n\nMission: ${missionUrl}\nCheck your wallet: ${checkerUrl}`;
 
-  const params = new URLSearchParams({ text, url });
+  const params = new URLSearchParams({ text });
   return `https://x.com/intent/tweet?${params.toString()}`;
 }

@@ -1275,7 +1275,27 @@ a:hover {
 }
 
 main.container {
-  padding-bottom: 44px;
+  padding-bottom: 24px;
+}
+
+.site-credit {
+  padding: 10px 0 32px;
+  text-align: center;
+}
+
+.site-credit p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.site-credit a {
+  color: #e9d5ff;
+  font-weight: 600;
+}
+
+.credit-heart {
+  color: #f43f8e;
 }
 
 @media (max-width: 920px) {
