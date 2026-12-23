@@ -367,8 +367,8 @@ export function buildXShareIntentUrl({ progress, lang }) {
 
   const text =
     lang === 'ru'
-      ? `Мой прогресс в @JumperExchange Christmas Raffle: ${tickets} билетов (множитель ${progress.multiplier}x · ${elig} eligible volume) 🎄🎟️\n\nМиссия: ${missionUrl}\nПроверить свой кошелёк: ${checkerUrl}`
-      : `My @JumperExchange Christmas Raffle progress: ${tickets} raffle tickets (${progress.multiplier}x multiplier · ${elig} eligible volume) 🎄🎟️\n\nMission: ${missionUrl}\nCheck your wallet: ${checkerUrl}`;
+      ? `Мой прогресс в @jumperapp Christmas Raffle: ${tickets} билетов (множитель ${progress.multiplier}x · ${elig} eligible volume) 🎄🎟️\n\nМиссия: ${missionUrl}\nПроверить свой кошелёк: ${checkerUrl}`
+      : `My @jumperapp Christmas Raffle progress: ${tickets} raffle tickets (${progress.multiplier}x multiplier · ${elig} eligible volume) 🎄🎟️\n\nMission: ${missionUrl}\nCheck your wallet: ${checkerUrl}`;
 
   const params = new URLSearchParams({ text });
   return `https://x.com/intent/tweet?${params.toString()}`;
