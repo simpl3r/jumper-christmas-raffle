@@ -97,6 +97,9 @@ export const TRANSLATIONS = {
     txColElig: 'Eligible USD',
     txColLink: 'Explorer',
     txEmpty: 'No transactions match the selected filter.',
+    txPageInfo: (start, end, total) => `Showing ${start}–${end} of ${total}`,
+    txPrev: '← Prev',
+    txNext: 'Next →',
 
     // Classification reasons
     reasonNonEvm: 'Non-EVM chain',
@@ -224,6 +227,9 @@ export const TRANSLATIONS = {
     txColElig: 'В зачёт USD',
     txColLink: 'Эксплорер',
     txEmpty: 'Нет транзакций, подходящих под выбранный фильтр.',
+    txPageInfo: (start, end, total) => `Показано ${start}–${end} из ${total}`,
+    txPrev: '← Назад',
+    txNext: 'Далее →',
 
     // Classification reasons
     reasonNonEvm: 'Не EVM-сеть',

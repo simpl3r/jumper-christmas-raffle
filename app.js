@@ -20,6 +20,7 @@ const fmtUsdExact = new Intl.NumberFormat('en-US', {
 });
 
 const fmtNum = new Intl.NumberFormat('en-US');
+const TX_PAGE_SIZE = 10;
 
 const state = {
   lang: localStorage.getItem('jumper_raffle_lang') === 'ru' ? 'ru' : 'en',
@@ -27,6 +28,7 @@ const state = {
   sourceKind: 'example', // 'example' | 'manual' | 'wallet'
   lastWalletResult: null,
   lastClassifiedTxs: [],
+  txPage: 1,
   currentProgress: null,
 };
 
@@ -94,6 +96,9 @@ const els = {
   txSummary: document.getElementById('tx-summary'),
   txFilterSelect: document.getElementById('tx-filter-select'),
   txTbody: document.getElementById('tx-tbody'),
+  txPagination: document.getElementById('tx-pagination'),
+  txPageInfo: document.getElementById('tx-page-info'),
+  txPageControls: document.getElementById('tx-page-controls'),
 
   levelTiersTable: document.querySelector('#level-tiers-table tbody'),
   multiplierTiersTable: document.querySelector('#multiplier-tiers-table tbody'),
@@ -336,6 +341,7 @@ function renderTransactionsTable() {
   els.txTbody.replaceChildren();
 
   if (rows.length === 0) {
+    els.txPagination.hidden = true;
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.colSpan = 7;
@@ -346,7 +352,12 @@ function renderTransactionsTable() {
     return;
   }
 
-  rows.forEach((tx) => {
+  const totalPages = Math.max(1, Math.ceil(rows.length / TX_PAGE_SIZE));
+  state.txPage = Math.min(Math.max(1, state.txPage), totalPages);
+  const startIdx = (state.txPage - 1) * TX_PAGE_SIZE;
+  const pageRows = rows.slice(startIdx, startIdx + TX_PAGE_SIZE);
+
+  pageRows.forEach((tx) => {
     const tr = document.createElement('tr');
     const reasonText = getReasonLabel(tx);
 
@@ -389,6 +400,82 @@ function renderTransactionsTable() {
     tr.append(tdDate, tdRoute, tdInt, tdRaw, tdWeight, tdElig, tdLink);
     els.txTbody.appendChild(tr);
   });
+
+  renderTransactionsPagination(rows.length, startIdx + 1, startIdx + pageRows.length, totalPages);
+}
+
+function getVisiblePageNumbers(current, total) {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  const left = Math.max(2, current - 1);
+  const right = Math.min(total - 1, current + 1);
+  if (left > 2) pages.push('…');
+  for (let p = left; p <= right; p += 1) pages.push(p);
+  if (right < total - 1) pages.push('…');
+  pages.push(total);
+  return pages;
+}
+
+function renderTransactionsPagination(totalRows, startNum, endNum, totalPages) {
+  if (totalPages <= 1) {
+    els.txPagination.hidden = true;
+    return;
+  }
+
+  const dict = t();
+  els.txPagination.hidden = false;
+  els.txPageInfo.textContent = dict.txPageInfo(startNum, endNum, totalRows);
+  els.txPageControls.replaceChildren();
+
+  const prevBtn = document.createElement('button');
+  prevBtn.type = 'button';
+  prevBtn.className = 'page-btn';
+  prevBtn.textContent = dict.txPrev;
+  prevBtn.disabled = state.txPage <= 1;
+  prevBtn.addEventListener('click', () => {
+    if (state.txPage > 1) {
+      state.txPage -= 1;
+      renderTransactionsTable();
+    }
+  });
+  els.txPageControls.appendChild(prevBtn);
+
+  getVisiblePageNumbers(state.txPage, totalPages).forEach((item) => {
+    if (item === '…') {
+      const span = document.createElement('span');
+      span.className = 'page-ellipsis';
+      span.textContent = '…';
+      els.txPageControls.appendChild(span);
+      return;
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `page-btn${item === state.txPage ? ' active' : ''}`;
+    btn.textContent = String(item);
+    btn.setAttribute('aria-current', item === state.txPage ? 'page' : 'false');
+    btn.addEventListener('click', () => {
+      if (state.txPage !== item) {
+        state.txPage = item;
+        renderTransactionsTable();
+      }
+    });
+    els.txPageControls.appendChild(btn);
+  });
+
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'page-btn';
+  nextBtn.textContent = dict.txNext;
+  nextBtn.disabled = state.txPage >= totalPages;
+  nextBtn.addEventListener('click', () => {
+    if (state.txPage < totalPages) {
+      state.txPage += 1;
+      renderTransactionsTable();
+    }
+  });
+  els.txPageControls.appendChild(nextBtn);
 }
 
 function recalcManual(isExample = false) {
@@ -474,6 +561,7 @@ async function handleWalletCheck(event) {
 
     const shortAddr = `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
     state.lastClassifiedTxs = classified;
+    state.txPage = 1;
     state.lastWalletResult = {
       wallet,
       shortAddr,
@@ -656,7 +744,10 @@ els.exportJsonBtn.addEventListener('click', () => {
   URL.revokeObjectURL(url);
 });
 
-els.txFilterSelect.addEventListener('change', renderTransactionsTable);
+els.txFilterSelect.addEventListener('change', () => {
+  state.txPage = 1;
+  renderTransactionsTable();
+});
 
 // Init
 applyLanguage(state.lang);
