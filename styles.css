@@ -945,12 +945,14 @@ code {
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: #090617;
   margin-bottom: 16px;
+  aspect-ratio: 16 / 9;
 }
 
-#share-canvas {
+#share-preview-img {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 16 / 9;
 }
 
 .share-modal-actions {
@@ -1443,5 +1445,21 @@ main.container {
 
   .formula-op {
     display: none;
+  }
+
+  .share-modal {
+    width: min(94vw, 720px);
+    border-radius: 18px;
+  }
+
+  .share-modal-inner {
+    padding: 15px;
+  }
+
+  .share-modal-actions .btn {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 9px 12px;
+    font-size: 0.82rem;
   }
 }

@@ -108,6 +108,7 @@ const els = {
   shareModal: document.getElementById('share-modal'),
   closeShareBtn: document.getElementById('close-share-btn'),
   shareCanvas: document.getElementById('share-canvas'),
+  sharePreviewImg: document.getElementById('share-preview-img'),
   downloadCardBtn: document.getElementById('download-card-btn'),
   copyCardBtn: document.getElementById('copy-card-btn'),
   postXBtn: document.getElementById('post-x-btn'),
@@ -746,17 +747,11 @@ els.txFilterSelect.addEventListener('change', () => {
 });
 
 // Shareable X Ticket Card modal
-function openShareModal() {
+async function openShareModal() {
   if (!state.currentProgress) return;
   const shortAddr = state.sourceKind === 'wallet' && state.lastWalletResult
     ? state.lastWalletResult.shortAddr
     : null;
-
-  renderShareTicketCanvas(els.shareCanvas, {
-    progress: state.currentProgress,
-    shortAddr,
-    sourceKind: state.sourceKind,
-  });
 
   els.postXBtn.href = buildXShareIntentUrl({
     progress: state.currentProgress,
@@ -764,6 +759,23 @@ function openShareModal() {
   });
   els.shareFeedback.hidden = true;
   els.shareModal.showModal();
+
+  // Wait briefly for web fonts so canvas text renders crisply on mobile
+  if (document.fonts && document.fonts.ready) {
+    await Promise.race([
+      document.fonts.ready,
+      new Promise((resolve) => setTimeout(resolve, 400)),
+    ]);
+  }
+
+  renderShareTicketCanvas(els.shareCanvas, {
+    progress: state.currentProgress,
+    shortAddr,
+    sourceKind: state.sourceKind,
+  });
+
+  // Render into a real <img> so iOS Safari / Android always paints reliably and supports long-press save
+  els.sharePreviewImg.src = els.shareCanvas.toDataURL('image/png');
 }
 
 els.openShareBtn.addEventListener('click', openShareModal);
