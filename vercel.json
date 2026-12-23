@@ -4,6 +4,14 @@
     {
       "source": "/share",
       "destination": "/api/share"
+    },
+    {
+      "source": "/og.png",
+      "destination": "/api/og"
+    },
+    {
+      "source": "/og/:slug.png",
+      "destination": "/api/og?d=:slug"
     }
   ],
   "headers": [

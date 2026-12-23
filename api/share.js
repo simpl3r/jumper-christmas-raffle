@@ -7,6 +7,10 @@ function cleanInt(value, fallback = 0, max = 100_000_000) {
   return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : fallback;
 }
 
+function escapeAttr(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
+
 export default function handler(req, res) {
   const q = req.query || {};
   const tickets = cleanInt(q.t, 0, 100_000);
@@ -33,35 +37,44 @@ export default function handler(req, res) {
 
   const origin = 'https://jumper-christmas-checker.vercel.app';
   const shareUrl = `${origin}/share?${params.toString()}`;
-  const ogImageUrl = `${origin}/api/og?${params.toString()}`;
+  const slug = `${tickets}-${base}-${mult}-${level}-${eligible}-${rawTotal}-${s1}-${s3}-${s5}`;
+  const ogImageUrl = `${origin}/og/${slug}.png`;
 
   const ticketsFmt = tickets.toLocaleString('en-US');
   const eligFmt = '$' + eligible.toLocaleString('en-US');
   const title = `${ticketsFmt} Raffle ${tickets === 1 ? 'Ticket' : 'Tickets'} · Jumper Christmas Raffle`;
   const description = `${mult}x Multiplier · ${eligFmt} Eligible Volume · Check your wallet & calculate your tickets.`;
 
+  const ua = String(req.headers['user-agent'] || '');
+  const isBot = /twitterbot|bot|crawler|spider|preview|telegram|discord|slack|whatsapp|facebookexternalhit/i.test(ua);
+
+  const redirectMeta = isBot ? '' : `<meta http-equiv="refresh" content="0;url=${origin}/" />`;
+  const redirectScript = isBot ? '' : `<script>window.location.replace('${origin}/');</script>`;
+
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>${title}</title>
-  <meta name="description" content="${description}" />
+  <title>${escapeAttr(title)}</title>
+  <meta name="description" content="${escapeAttr(description)}" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="${shareUrl}" />
-  <meta property="og:title" content="${title}" />
-  <meta property="og:description" content="${description}" />
+  <meta property="og:url" content="${escapeAttr(shareUrl)}" />
+  <meta property="og:title" content="${escapeAttr(title)}" />
+  <meta property="og:description" content="${escapeAttr(description)}" />
   <meta property="og:image" content="${ogImageUrl}" />
+  <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="${title}" />
-  <meta name="twitter:description" content="${description}" />
+  <meta name="twitter:title" content="${escapeAttr(title)}" />
+  <meta name="twitter:description" content="${escapeAttr(description)}" />
   <meta name="twitter:image" content="${ogImageUrl}" />
-  <meta http-equiv="refresh" content="0;url=${origin}/" />
+  <meta name="twitter:image:alt" content="${escapeAttr(title)}" />
+  ${redirectMeta}
 </head>
 <body style="background:#090617;color:#f8f7ff;font-family:sans-serif;display:grid;place-items:center;min-height:100vh;margin:0">
   <p>Redirecting to <a href="${origin}/" style="color:#d35cff">Jumper Christmas Raffle Checker</a>…</p>
-  <script>window.location.replace('${origin}/');</script>
+  ${redirectScript}
 </body>
 </html>`;
 

@@ -18,11 +18,14 @@ function h(type, props, ...children) {
   };
 }
 
-function intParam(params, key, fallback = 0, max = 100_000_000) {
-  const raw = params.get(key);
-  if (raw === null || raw === '') return fallback;
+function parseCleanInt(raw, fallback = 0, max = 100_000_000) {
+  if (raw === null || raw === undefined || raw === '') return fallback;
   const n = Math.floor(Number(raw));
   return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : fallback;
+}
+
+function intParam(params, key, fallback = 0, max = 100_000_000) {
+  return parseCleanInt(params.get(key), fallback, max);
 }
 
 function fmtUsd(n) {
@@ -35,17 +38,19 @@ function fmtNum(n) {
 
 export default async function handler(req) {
   const { searchParams } = new URL(req.url);
-  const isCustom = searchParams.has('t');
+  const packed = searchParams.get('d');
+  const parts = packed ? packed.split('-') : null;
+  const isCustom = Boolean((parts && parts.length >= 1) || searchParams.has('t'));
 
-  const tickets = intParam(searchParams, 't', 40, 100_000);
-  const base = intParam(searchParams, 'b', 8, 100);
-  const mult = intParam(searchParams, 'm', 5, 15);
-  const level = intParam(searchParams, 'l', 23, 200);
-  const eligible = intParam(searchParams, 'e', 180_000);
-  const rawTotal = intParam(searchParams, 'r', 80_000);
-  const s1 = intParam(searchParams, 's1', 40_000);
-  const s3 = intParam(searchParams, 's3', 30_000);
-  const s5 = intParam(searchParams, 's5', 10_000);
+  const tickets = parts ? parseCleanInt(parts[0], 40, 100_000) : intParam(searchParams, 't', 40, 100_000);
+  const base = parts ? parseCleanInt(parts[1], 8, 100) : intParam(searchParams, 'b', 8, 100);
+  const mult = parts ? parseCleanInt(parts[2], 5, 15) : intParam(searchParams, 'm', 5, 15);
+  const level = parts ? parseCleanInt(parts[3], 23, 200) : intParam(searchParams, 'l', 23, 200);
+  const eligible = parts ? parseCleanInt(parts[4], 180_000) : intParam(searchParams, 'e', 180_000);
+  const rawTotal = parts ? parseCleanInt(parts[5], 80_000) : intParam(searchParams, 'r', 80_000);
+  const s1 = parts ? parseCleanInt(parts[6], 40_000) : intParam(searchParams, 's1', 40_000);
+  const s3 = parts ? parseCleanInt(parts[7], 30_000) : intParam(searchParams, 's3', 30_000);
+  const s5 = parts ? parseCleanInt(parts[8], 10_000) : intParam(searchParams, 's5', 10_000);
   const isEligible = eligible >= 1000;
 
   const jumperLogoSvg = h(
@@ -336,11 +341,19 @@ export default async function handler(req) {
     ),
   );
 
-  return new ImageResponse(tree, {
+  const imageResponse = new ImageResponse(tree, {
     width: 1200,
     height: 630,
+  });
+
+  // Buffer PNG so X/Twitterbot receives an exact Content-Length without chunked streaming
+  const pngBuffer = await imageResponse.arrayBuffer();
+  return new Response(pngBuffer, {
+    status: 200,
     headers: {
-      'Cache-Control': 'public, max-age=3600, s-maxage=86400',
+      'Content-Type': 'image/png',
+      'Content-Length': String(pngBuffer.byteLength),
+      'Cache-Control': 'public, max-age=31536000, immutable',
     },
   });
 }
