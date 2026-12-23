@@ -791,6 +791,32 @@ els.downloadCardBtn.addEventListener('click', () => {
   link.click();
 });
 
+els.postXBtn.addEventListener('click', async (event) => {
+  if (!state.currentProgress || typeof navigator.share !== 'function') return;
+  try {
+    const blob = await new Promise((resolve) => els.shareCanvas.toBlob(resolve, 'image/png'));
+    if (!blob) return;
+    const file = new File(
+      [blob],
+      `jumper-christmas-raffle-${state.currentProgress.totalTickets}-tickets.png`,
+      { type: 'image/png' },
+    );
+    if (!navigator.canShare || !navigator.canShare({ files: [file] })) return;
+
+    event.preventDefault();
+    const urlParams = new URL(els.postXBtn.href).searchParams;
+    const shareText = urlParams.get('text') || '';
+    await navigator.share({
+      files: [file],
+      text: shareText,
+    });
+  } catch (err) {
+    // If user cancelled the share sheet, do nothing; otherwise let default X link open
+    if (err && err.name === 'AbortError') return;
+    window.open(els.postXBtn.href, '_blank', 'noopener,noreferrer');
+  }
+});
+
 els.copyCardBtn.addEventListener('click', async () => {
   const dict = t();
   try {
