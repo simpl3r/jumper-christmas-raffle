@@ -772,7 +772,7 @@ async function openShareModal() {
     ]);
   }
 
-  renderShareTicketCanvas(els.shareCanvas, {
+  await renderShareTicketCanvas(els.shareCanvas, {
     progress: state.currentProgress,
     shortAddr,
     sourceKind: state.sourceKind,
