@@ -1,33 +1,24 @@
 # Jumper Christmas Raffle — Ticket Calculator & Wallet Checker
 
-Лёгкий веб-калькулятор и проверщик кошелька для миссии [Jumper Christmas Raffle](https://jumper.xyz/missions/jumper-christmas-raffle) без зависимостей и сборки.
+An unofficial, lightweight web tool for checking your EVM wallet activity and calculating your estimated tickets for the [Jumper Christmas Raffle](https://jumper.xyz/missions/jumper-christmas-raffle) mission.
 
-## Возможности
-- **Проверка кошелька (Live API):** загружает завершённые (`DONE`) EVM-транзакции кошелька за период кампании из публичного `https://li.quest/v2/analytics/transfers`, фильтрует по `integrator`, исключает Wrap/Unwrap, Earn/Perps и не-EVM сети, классифицирует транзакции (`1x / 3x / 5x`).
-- **Ручной калькулятор (What-If):** симулятор уровня Jumper Pass и объёмов по категориям + быстрая загрузка официального примера со страницы миссии (40 билетов).
-- **Аудит транзакций и экспорт JSON:** таблица всех найденных транзакций со ссылками на LI.FI Scan и выгрузка отчёта в JSON.
-- **Счётчик использований и проверенных адресов (Prod Analytics):**
-  - `POST /api/track` — автоматически (неблокирующе) записывает каждую проверку кошелька: адрес, дату, объёмы (`stable / nonStable / rwa / eligible`), множитель и число транзакций.
-  - `GET /api/stats` — закрытый админ-эндпоинт для просмотра и скачивания статистики в JSON.
+**Live App:** [jumper-christmas-checker.vercel.app](https://jumper-christmas-checker.vercel.app)
 
-## Запуск локально
-```bash
-cd /Users/simpl3rmac/.gemini/antigravity/scratch/jumper-raffle-calculator
-python3 server.py
-```
-- Калькулятор: `http://localhost:8080`
-- Локальная статистика: `http://localhost:8080/api/stats` (хранится в `.local_stats.json`)
+## Features
+- **Read-Only Wallet Checker:** Paste any `0x` EVM wallet address (no wallet connection required) to audit completed swaps & bridges during the campaign window (`Dec 22, 11:00 UTC` – `Dec 31, 11:00 UTC`).
+- **Automatic Volume Weighting:** Classifies Jumper, Jumper Advanced, and Jumper RWA transactions into `1x` (stable-to-stable), `3x` (non-stable), and `5x` (Jumper RWA), while excluding non-EVM chains, Wrap/Unwrap pairs, Jumper Earn, and Jumper Perps.
+- **What-If Ticket Calculator:** Simulate different Jumper Pass levels and swap/bridge volumes to see how much volume is needed for the next multiplier tier.
+- **Audited Transactions Table:** Inspect individual transactions with pagination, weight filters, and direct links to LI.FI Scan.
+- **Shareable Holiday Pass Card:** Generate a festive 1200×675 PNG raffle ticket card (without exposing your wallet address) to download, copy, or share on X.
 
-## Деплой в Prod на Vercel + Upstash Redis
-1. Залейте папку проекта в GitHub-репозиторий и импортируйте его в **Vercel** (Framework Preset: `Other`, Build Command: пусто, Output Directory: `.`).
-2. В настройках проекта Vercel → **Storage** (или **Marketplace**) подключите **Upstash Redis** — Vercel автоматически добавит переменные:
-   - `UPSTASH_REDIS_REST_URL` (или `KV_REST_API_URL`)
-   - `UPSTASH_REDIS_REST_TOKEN` (или `KV_REST_API_TOKEN`)
-3. В Vercel → **Settings → Environment Variables** добавьте секретный токен для админ-эндпоинта:
-   - `STATS_ADMIN_TOKEN` = длинная случайная строка (например, сгенерированная через `openssl rand -hex 24`).
-4. После деплоя статистика доступна только с токеном:
-   - Просмотр JSON:
-     `GET https://<your-domain>/api/stats?token=<STATS_ADMIN_TOKEN>`
-     (или с заголовком `Authorization: Bearer <STATS_ADMIN_TOKEN>`)
-   - Сортировка кошельков: `&sort=recent` (по умолчанию), `&sort=checks` (по числу проверок), `&sort=volume` (по eligible-объёму).
-   - Скачать как файл: `&download=1`.
+## How Tickets Are Calculated
+- **Base Tickets** are determined by your **Jumper Pass Level** (check your level on [jumper.xyz/profile](https://jumper.xyz/profile)).
+- **Multiplier** is determined by your cumulative **Eligible Volume** (`≥ $1,000` minimum threshold):
+  - `1x` weight: Stablecoin ↔ Stablecoin swaps & bridges
+  - `3x` weight: Swaps & bridges involving at least one non-stablecoin
+  - `5x` weight: Swaps into/out of tokenized RWAs via [Jumper RWA](https://rwa.jumper.xyz/)
+- **Total Tickets** = `Base Tickets × Multiplier` (official cap: up to 25 winning tickets / `$500` per wallet; off-chain X repost required).
+
+---
+
+*Unofficial community tool. Built by [@0xS1mpl3r](https://x.com/0xS1mpl3r) with love for [Jumper](https://jumper.xyz).*
