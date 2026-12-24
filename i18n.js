@@ -5,6 +5,7 @@ export const TRANSLATIONS = {
     brandSubtitle: 'Ticket Calculator & Wallet Progress Tracker',
     pillPool: '$5,000 Pool · 250 Gifts ($20)',
     pillDeadline: 'Ends Dec 31, 12:00 CET',
+    pillMission: 'Official Mission ↗',
 
     tabManual: 'Ticket Calculator',
     tabWallet: 'Wallet Checker',
@@ -144,6 +145,7 @@ export const TRANSLATIONS = {
     brandSubtitle: 'Калькулятор билетов и проверка прогресса кошелька',
     pillPool: 'Пул $5,000 · 250 призов ($20)',
     pillDeadline: 'До 31 дек, 12:00 CET',
+    pillMission: 'Страница миссии ↗',
 
     tabManual: 'Калькулятор билетов',
     tabWallet: 'Проверка кошелька',
