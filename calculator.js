@@ -56,6 +56,7 @@ const WRAP_PAIRS = new Set([
   'MNT:WMNT', 'WMNT:MNT',
   'BERA:WBERA', 'WBERA:BERA',
   'HYPE:WHYPE', 'WHYPE:HYPE',
+  'MON:WMON', 'WMON:MON',
 ]);
 
 // Non-EVM LI.FI chain IDs to exclude per "across EVM chains" rule
@@ -207,7 +208,6 @@ export function isEarnOrPerpsTransfer(tx, integrator) {
       t.includes('earn') ||
       t.includes('perp') ||
       t.includes('vault') ||
-      t.includes('composer') ||
       t.includes('deposit'),
   );
 }
