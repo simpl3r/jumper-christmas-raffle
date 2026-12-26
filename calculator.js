@@ -175,10 +175,15 @@ export function isRwaSymbol(symbol) {
   return RWA_SYMBOL_PATTERNS.some((re) => re.test(clean));
 }
 
-export function isWrapUnwrap(fromSym, toSym, fromChainId, toChainId) {
+export function isWrapUnwrap(fromSym, toSym, fromChainId, toChainId, tool = '') {
+  if (String(tool || '').toLowerCase().includes('wrapper')) return true;
   if (fromChainId !== toChainId) return false;
-  const key = `${(fromSym || '').toUpperCase()}:${(toSym || '').toUpperCase()}`;
-  return WRAP_PAIRS.has(key);
+  const f = (fromSym || '').trim().toUpperCase();
+  const t = (toSym || '').trim().toUpperCase();
+  if (!f || !t) return false;
+  if (f === t) return true;
+  if (f === `W${t}` || t === `W${f}`) return true;
+  return WRAP_PAIRS.has(`${f}:${t}`);
 }
 
 export function isJumperIntegrator(integrator) {
@@ -254,7 +259,7 @@ export function classifyTransfer(
     return { ...base, weight: 0, eligibleUsd: 0, reasonCode: 'non_jumper' };
   }
 
-  if (excludeWraps && isWrapUnwrap(fromSymbol, toSymbol, fromChainId, toChainId)) {
+  if (excludeWraps && isWrapUnwrap(fromSymbol, toSymbol, fromChainId, toChainId, tx.tool)) {
     return { ...base, weight: 0, eligibleUsd: 0, reasonCode: 'wrap' };
   }
 
