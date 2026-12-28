@@ -31,7 +31,7 @@ export const MULTIPLIER_TIERS = [
 
 // Common EVM stablecoin symbols (fallback for client-side PoC; production backend should match by chainId + tokenAddress)
 export const STABLECOIN_SYMBOLS = new Set([
-  'USDC', 'USDC.E', 'USDBC', 'USDT', 'USDT0', 'DAI', 'USDS', 'SUSDS',
+  'USDC', 'USDC.E', 'USDCE', 'USDBC', 'USDT', 'USDT.E', 'USDT0', 'DAI', 'SDAI', 'USDS', 'SUSDS',
   'USDE', 'SUSDE', 'FDUSD', 'FRAX', 'PYUSD', 'EURC', 'EURS', 'GHO',
   'CRVUSD', 'LUSD', 'TUSD', 'BUSD', 'USDG', 'USD0', 'AUSD', 'RLUSD',
   'MIM', 'DOLA', 'ALUSD', 'SUSD', 'CUSD', 'USDM', 'HONEY', 'USDB',
@@ -166,7 +166,8 @@ export function calculateRaffleProgress({
 
 export function isStablecoinSymbol(symbol) {
   if (!symbol) return false;
-  return STABLECOIN_SYMBOLS.has(symbol.trim().toUpperCase());
+  const normalized = symbol.trim().toUpperCase().replace(/₮/g, 'T');
+  return STABLECOIN_SYMBOLS.has(normalized);
 }
 
 export function isRwaSymbol(symbol) {
