@@ -31,10 +31,11 @@ export const MULTIPLIER_TIERS = [
 
 // Common EVM stablecoin symbols (fallback for client-side PoC; production backend should match by chainId + tokenAddress)
 export const STABLECOIN_SYMBOLS = new Set([
-  'USDC', 'USDC.E', 'USDCE', 'USDBC', 'USDT', 'USDT.E', 'USDT0', 'DAI', 'SDAI', 'USDS', 'SUSDS',
-  'USDE', 'SUSDE', 'FDUSD', 'FRAX', 'PYUSD', 'EURC', 'EURS', 'GHO',
-  'CRVUSD', 'LUSD', 'TUSD', 'BUSD', 'USDG', 'USD0', 'AUSD', 'RLUSD',
-  'MIM', 'DOLA', 'ALUSD', 'SUSD', 'CUSD', 'USDM', 'HONEY', 'USDB',
+  'USDC', 'USDC.E', 'USDCE', 'USDBC', 'USDT', 'USDT.E', 'USDT0', 'DAI', 'SDAI', 'XDAI', 'WXDAI',
+  'USDS', 'SUSDS', 'USDE', 'SUSDE', 'FDUSD', 'FRAX', 'PYUSD', 'EURC', 'EURS', 'EURE', 'EURA', 'EURT', 'CEUR',
+  'GHO', 'CRVUSD', 'LUSD', 'TUSD', 'BUSD', 'USDG', 'USD0', 'USD1', 'USDSC', 'AUSD', 'RLUSD',
+  'MIM', 'DOLA', 'ALUSD', 'SUSD', 'CUSD', 'USDM', 'HONEY', 'USDB', 'USDTB', 'FEUSD', 'USDHL', 'USDXL',
+  'USDF', 'USDY', 'DEUSD', 'FXUSD', 'FUSDC', 'FUSDT', 'AUSDC', 'AUSDT', 'CUSDC', 'SUSDC', 'SYRUPUSDC',
 ]);
 
 // Known tokenized RWA tickers traded on rwa.jumper.xyz (xStocks, Ondo Global Markets, etc.)
