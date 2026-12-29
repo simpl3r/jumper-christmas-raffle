@@ -170,7 +170,8 @@ export function calculateRaffleProgress({
   };
 }
 
-const STABLECOIN_DERIVATIVE_RE = /(USDC|USDT|USDBC|DAI|USDE|USDS|CRVUSD|PYUSD|EURC|EURE)/;
+const STABLECOIN_DERIVATIVE_RE =
+  /(USDC|USDT|USDBC|DAI|USDE|USDS|CRVUSD|PYUSD|EURC|EURE|^USD[A-Z0-9.+_-]{0,4}$|^[A-Z0-9._-]{1,6}USD[A-Z0-9.+_-]{0,2}$)/;
 
 export function isStablecoinSymbol(symbol) {
   if (!symbol) return false;
