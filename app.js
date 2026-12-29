@@ -4,9 +4,41 @@ import {
   calculateRaffleProgress,
   classifyTransfer,
   fetchWalletTransfers,
+  getLevelTier,
 } from './calculator.js';
 import { TRANSLATIONS } from './i18n.js';
 import { renderShareTicketCanvas, buildXShareIntentUrl } from './share-card.js';
+
+const CHAIN_NAMES = {
+  1: 'Ethereum',
+  10: 'Optimism',
+  56: 'BNB',
+  100: 'Gnosis',
+  130: 'Unichain',
+  137: 'Polygon',
+  143: 'Monad',
+  146: 'Sonic',
+  250: 'Fantom',
+  324: 'zkSync',
+  999: 'HyperEVM',
+  1101: 'Polygon zkEVM',
+  1284: 'Moonbeam',
+  1329: 'Sei',
+  2741: 'Abstract',
+  5000: 'Mantle',
+  8453: 'Base',
+  34443: 'Mode',
+  42161: 'Arbitrum',
+  43114: 'Avalanche',
+  59144: 'Linea',
+  80094: 'Berachain',
+  81457: 'Blast',
+  534352: 'Scroll',
+};
+
+function getChainLabel(chainId) {
+  return CHAIN_NAMES[Number(chainId)] || `Chain #${chainId}`;
+}
 
 const fmtUsd = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -26,11 +58,13 @@ const TX_PAGE_SIZE = 10;
 const state = {
   lang: 'en',
   activeTab: 'wallet',
-  sourceKind: 'example', // 'example' | 'manual' | 'wallet'
+  sourceKind: 'empty', // 'empty' | 'example' | 'manual' | 'wallet'
   lastWalletResult: null,
+  lastRawTxs: null,
   lastClassifiedTxs: [],
   txPage: 1,
   currentProgress: null,
+  activeAbortController: null,
 };
 
 const els = {
@@ -51,7 +85,10 @@ const els = {
 
   walletForm: document.getElementById('wallet-form'),
   walletAddress: document.getElementById('wallet-address'),
+  pasteWalletBtn: document.getElementById('paste-wallet-btn'),
+  clearWalletBtn: document.getElementById('clear-wallet-btn'),
   walletLevel: document.getElementById('wallet-level'),
+  walletLevelPill: document.getElementById('wallet-level-pill'),
   walletLevelHint: document.getElementById('wallet-level-hint'),
   dateStart: document.getElementById('date-start'),
   dateEnd: document.getElementById('date-end'),
@@ -59,8 +96,17 @@ const els = {
   excludeWraps: document.getElementById('exclude-wraps'),
   excludeEarn: document.getElementById('exclude-earn'),
   checkBtn: document.getElementById('check-btn'),
+  cancelCheckBtn: document.getElementById('cancel-check-btn'),
   copyToManualBtn: document.getElementById('copy-to-manual-btn'),
   walletStatus: document.getElementById('wallet-status'),
+
+  resultsSection: document.getElementById('results-section'),
+  liveAnnouncer: document.getElementById('live-announcer'),
+  heroEmptyCard: document.getElementById('hero-empty-card'),
+  previewExampleBtn: document.getElementById('preview-example-btn'),
+  heroResultsCard: document.getElementById('hero-results-card'),
+  breakdownCard: document.getElementById('breakdown-card'),
+  xRepostCheck: document.getElementById('x-repost-check'),
 
   resultSourceLabel: document.getElementById('result-source-label'),
   resTotalTickets: document.getElementById('res-total-tickets'),
@@ -70,8 +116,6 @@ const els = {
   resLevelLabel: document.getElementById('res-level-label'),
   resMultiplier: document.getElementById('res-multiplier'),
   resEligibleLabel: document.getElementById('res-eligible-label'),
-  resTotalBox: document.getElementById('res-total-box'),
-  resRawLabel: document.getElementById('res-raw-label'),
 
   bar1x: document.getElementById('bar-1x'),
   bar3x: document.getElementById('bar-3x'),
@@ -110,6 +154,7 @@ const els = {
   shareModal: document.getElementById('share-modal'),
   closeShareBtn: document.getElementById('close-share-btn'),
   shareCanvas: document.getElementById('share-canvas'),
+  shareShimmer: document.getElementById('share-shimmer'),
   sharePreviewImg: document.getElementById('share-preview-img'),
   downloadCardBtn: document.getElementById('download-card-btn'),
   copyCardBtn: document.getElementById('copy-card-btn'),
@@ -171,12 +216,42 @@ function applyLanguage() {
     els.rulesList.appendChild(li);
   });
 
-  if (state.activeTab === 'wallet' && state.lastWalletResult) {
-    renderProgress(state.lastWalletResult.progress);
-    renderTransactionsTable();
+  if (state.activeTab === 'wallet') {
+    if (state.lastWalletResult) {
+      showHeroResults(true);
+      renderProgress(state.lastWalletResult.progress);
+      renderTransactionsTable();
+    } else {
+      showHeroResults(false);
+      renderReferenceTables(null);
+    }
   } else {
+    showHeroResults(true);
     recalcManual(state.sourceKind === 'example');
   }
+  updateWalletLevelPill();
+}
+
+function showHeroResults(visible) {
+  els.heroEmptyCard.hidden = visible;
+  els.heroResultsCard.hidden = !visible;
+  els.breakdownCard.hidden = !visible;
+}
+
+function updateWalletLevelPill() {
+  const lvl = Math.max(0, Number(els.walletLevel.value) || 0);
+  const { tier } = getLevelTier(lvl);
+  if (els.walletLevelPill) {
+    els.walletLevelPill.textContent = t().walletLevelPill(tier.tickets, tier.label);
+  }
+}
+
+function announce(message) {
+  if (!els.liveAnnouncer) return;
+  els.liveAnnouncer.textContent = '';
+  requestAnimationFrame(() => {
+    els.liveAnnouncer.textContent = message;
+  });
 }
 
 function renderLevelChips(currentLevel) {
@@ -217,13 +292,17 @@ function switchTab(tabName) {
 
   if (tabName === 'manual') {
     els.txCard.hidden = true;
-    recalcManual(state.sourceKind === 'example');
+    showHeroResults(true);
+    recalcManual(state.sourceKind === 'example' || state.sourceKind === 'empty');
   } else if (tabName === 'wallet') {
     if (state.lastWalletResult) {
       state.sourceKind = 'wallet';
+      showHeroResults(true);
       renderProgress(state.lastWalletResult.progress);
       els.txCard.hidden = false;
     } else {
+      state.sourceKind = 'empty';
+      showHeroResults(false);
       els.txCard.hidden = true;
     }
   } else {
@@ -285,9 +364,10 @@ function renderProgress(progress) {
   els.resBaseTickets.textContent = fmtNum.format(progress.baseTickets);
   els.resLevelLabel.textContent = dict.formulaLevelSub(progress.level, progress.levelTier.label);
   els.resMultiplier.textContent = `${progress.multiplier}x`;
-  els.resEligibleLabel.textContent = dict.formulaEligSub(fmtUsd.format(progress.eligible.totalUsd));
-  els.resTotalBox.textContent = fmtNum.format(progress.totalTickets);
-  els.resRawLabel.textContent = dict.formulaRawSub(fmtUsd.format(progress.raw.totalUsd));
+  els.resEligibleLabel.textContent = dict.formulaEligSub(
+    fmtUsd.format(progress.eligible.totalUsd),
+    fmtUsd.format(progress.raw.totalUsd),
+  );
 
   if (progress.isEligible) {
     els.resEligibilityBadge.textContent = dict.badgeEligible;
@@ -387,7 +467,7 @@ function renderTransactionsTable() {
       : '—';
 
     const tdRoute = document.createElement('td');
-    tdRoute.textContent = `${tx.fromSymbol} (${tx.fromChainId}) → ${tx.toSymbol} (${tx.toChainId})`;
+    tdRoute.textContent = `${tx.fromSymbol} (${getChainLabel(tx.fromChainId)}) → ${tx.toSymbol} (${getChainLabel(tx.toChainId)})`;
 
     const tdInt = document.createElement('td');
     tdInt.textContent = tx.integrator || '—';
@@ -513,6 +593,88 @@ function recalcManual(isExample = false) {
   renderProgress(progress);
 }
 
+function classifyAndRenderWallet(wallet, rawTxs, { shouldTrack = false } = {}) {
+  const dict = t();
+  const opts = {
+    jumperOnly: els.filterJumperOnly.checked,
+    excludeWraps: els.excludeWraps.checked,
+    excludeEarn: els.excludeEarn.checked,
+  };
+
+  const classified = rawTxs.map((tx) => classifyTransfer(tx, opts));
+  classified.sort((a, b) => b.timestamp - a.timestamp);
+
+  let rawStableUsd = 0;
+  let rawNonStableUsd = 0;
+  let rawRwaUsd = 0;
+  let eligibleCount = 0;
+
+  classified.forEach((tx) => {
+    if (tx.weight === 1) {
+      rawStableUsd += tx.rawUsd;
+      eligibleCount += 1;
+    } else if (tx.weight === 3) {
+      rawNonStableUsd += tx.rawUsd;
+      eligibleCount += 1;
+    } else if (tx.weight === 5) {
+      rawRwaUsd += tx.rawUsd;
+      eligibleCount += 1;
+    }
+  });
+
+  const level = Math.max(0, Number(els.walletLevel.value) || 0);
+  const progress = calculateRaffleProgress({
+    level,
+    rawStableUsd,
+    rawNonStableUsd,
+    rawRwaUsd,
+  });
+
+  const shortAddr = `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
+  state.lastRawTxs = rawTxs;
+  state.lastClassifiedTxs = classified;
+  state.txPage = 1;
+  state.lastWalletResult = {
+    wallet,
+    shortAddr,
+    eligibleCount,
+    totalCount: classified.length,
+    progress,
+  };
+  state.sourceKind = 'wallet';
+
+  showHeroResults(true);
+  renderProgress(progress);
+  els.txCard.hidden = false;
+  els.copyToManualBtn.hidden = false;
+  renderTransactionsTable();
+
+  const statusMsg =
+    classified.length > 0 ? dict.statusDone(classified.length, eligibleCount) : dict.statusEmpty;
+  setStatus(statusMsg, 'success');
+  announce(`${progress.totalTickets} raffle tickets. ${statusMsg}`);
+
+  if (shouldTrack) {
+    trackWalletCheck({
+      wallet,
+      jumperPassLevel: progress.level,
+      baseTickets: progress.baseTickets,
+      totalTickets: progress.totalTickets,
+      rawVolumeUsd: {
+        stable: progress.raw.stable1xUsd,
+        nonStable: progress.raw.nonStable3xUsd,
+        rwa: progress.raw.rwa5xUsd,
+        total: progress.raw.totalUsd,
+      },
+      eligibleVolumeUsd: progress.eligible.totalUsd,
+      multiplier: progress.multiplier,
+      eligibleTxCount: eligibleCount,
+      totalTxCount: classified.length,
+      lang: state.lang,
+    });
+  }
+}
+
 async function handleWalletCheck(event) {
   event.preventDefault();
   const dict = t();
@@ -531,7 +693,18 @@ async function handleWalletCheck(event) {
     return;
   }
 
+  localStorage.setItem('jcr_wallet_address', wallet);
+  localStorage.setItem('jcr_wallet_level', String(els.walletLevel.value || '1'));
+
+  if (state.activeAbortController) state.activeAbortController.abort();
+  const controller = new AbortController();
+  state.activeAbortController = controller;
+
   els.checkBtn.disabled = true;
+  els.checkBtn.textContent = 'Checking…';
+  els.cancelCheckBtn.hidden = false;
+  els.resultsSection.classList.add('is-loading');
+  els.resultsSection.setAttribute('aria-busy', 'true');
   setStatus(dict.statusLoading);
 
   try {
@@ -539,90 +712,30 @@ async function handleWalletCheck(event) {
       wallet,
       fromTimestampSec: Math.floor(startMs / 1000),
       toTimestampSec: Math.floor(endMs / 1000),
+      signal: controller.signal,
       onProgress: ({ page, count }) => {
         setStatus(dict.statusLoadingPage(page, count));
       },
     });
 
-    const opts = {
-      jumperOnly: els.filterJumperOnly.checked,
-      excludeWraps: els.excludeWraps.checked,
-      excludeEarn: els.excludeEarn.checked,
-    };
+    classifyAndRenderWallet(wallet, rawTxs, { shouldTrack: true });
 
-    const classified = rawTxs.map((tx) => classifyTransfer(tx, opts));
-    classified.sort((a, b) => b.timestamp - a.timestamp);
-
-    let rawStableUsd = 0;
-    let rawNonStableUsd = 0;
-    let rawRwaUsd = 0;
-    let eligibleCount = 0;
-
-    classified.forEach((tx) => {
-      if (tx.weight === 1) {
-        rawStableUsd += tx.rawUsd;
-        eligibleCount += 1;
-      } else if (tx.weight === 3) {
-        rawNonStableUsd += tx.rawUsd;
-        eligibleCount += 1;
-      } else if (tx.weight === 5) {
-        rawRwaUsd += tx.rawUsd;
-        eligibleCount += 1;
-      }
-    });
-
-    const level = Math.max(0, Number(els.walletLevel.value) || 0);
-    const progress = calculateRaffleProgress({
-      level,
-      rawStableUsd,
-      rawNonStableUsd,
-      rawRwaUsd,
-    });
-
-    const shortAddr = `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
-    state.lastClassifiedTxs = classified;
-    state.txPage = 1;
-    state.lastWalletResult = {
-      wallet,
-      shortAddr,
-      eligibleCount,
-      totalCount: classified.length,
-      progress,
-    };
-    state.sourceKind = 'wallet';
-
-    renderProgress(progress);
-    els.txCard.hidden = false;
-    els.copyToManualBtn.hidden = false;
-    renderTransactionsTable();
-
-    setStatus(
-      classified.length > 0 ? dict.statusDone(classified.length, eligibleCount) : dict.statusEmpty,
-      'success',
-    );
-
-    // Non-blocking analytics tracking for prod/local stats
-    trackWalletCheck({
-      wallet,
-      jumperPassLevel: progress.level,
-      baseTickets: progress.baseTickets,
-      totalTickets: progress.totalTickets,
-      rawVolumeUsd: {
-        stable: progress.raw.stable1xUsd,
-        nonStable: progress.raw.nonStable3xUsd,
-        rwa: progress.raw.rwa5xUsd,
-        total: progress.raw.totalUsd,
-      },
-      eligibleVolumeUsd: progress.eligible.totalUsd,
-      multiplier: progress.multiplier,
-      eligibleTxCount: eligibleCount,
-      totalTxCount: classified.length,
-      lang: state.lang,
-    });
+    if (window.innerWidth <= 920) {
+      els.resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   } catch (err) {
-    setStatus(dict.statusError(err.message), 'error');
+    if (err && err.name === 'AbortError') {
+      setStatus(dict.statusCancelled, 'info');
+    } else {
+      setStatus(dict.statusError(err.message), 'error');
+    }
   } finally {
+    state.activeAbortController = null;
     els.checkBtn.disabled = false;
+    els.checkBtn.textContent = t().btnCheckWallet;
+    els.cancelCheckBtn.hidden = true;
+    els.resultsSection.classList.remove('is-loading');
+    els.resultsSection.removeAttribute('aria-busy');
   }
 }
 
@@ -644,8 +757,80 @@ els.langBtns.forEach((btn) => {
   btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
 });
 
-els.tabs.forEach((btn) => {
+els.tabs.forEach((btn, idx) => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  btn.addEventListener('keydown', (e) => {
+    const tabArr = Array.from(els.tabs);
+    let nextIdx = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabArr.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabArr.length) % tabArr.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = tabArr.length - 1;
+    if (nextIdx !== null) {
+      e.preventDefault();
+      tabArr[nextIdx].focus();
+      switchTab(tabArr[nextIdx].dataset.tab);
+    }
+  });
+});
+
+els.previewExampleBtn.addEventListener('click', () => {
+  state.sourceKind = 'example';
+  switchTab('manual');
+});
+
+els.cancelCheckBtn.addEventListener('click', () => {
+  if (state.activeAbortController) state.activeAbortController.abort();
+});
+
+function syncClearBtn() {
+  els.clearWalletBtn.hidden = !els.walletAddress.value.trim();
+}
+
+els.walletAddress.addEventListener('input', () => {
+  syncClearBtn();
+  localStorage.setItem('jcr_wallet_address', els.walletAddress.value.trim());
+});
+
+els.pasteWalletBtn.addEventListener('click', async () => {
+  try {
+    const text = (await navigator.clipboard.readText()).trim();
+    if (text) {
+      els.walletAddress.value = text;
+      syncClearBtn();
+      localStorage.setItem('jcr_wallet_address', text);
+      els.walletAddress.focus();
+    }
+  } catch {
+    els.walletAddress.focus();
+  }
+});
+
+els.clearWalletBtn.addEventListener('click', () => {
+  els.walletAddress.value = '';
+  syncClearBtn();
+  localStorage.removeItem('jcr_wallet_address');
+  state.lastWalletResult = null;
+  state.lastRawTxs = null;
+  state.lastClassifiedTxs = [];
+  state.sourceKind = 'empty';
+  showHeroResults(false);
+  els.txCard.hidden = true;
+  els.copyToManualBtn.hidden = true;
+  setStatus('');
+  els.walletAddress.focus();
+});
+
+[els.filterJumperOnly, els.excludeWraps, els.excludeEarn].forEach((cb) => {
+  cb.addEventListener('change', () => {
+    if (state.lastWalletResult && state.lastRawTxs) {
+      classifyAndRenderWallet(state.lastWalletResult.wallet, state.lastRawTxs, { shouldTrack: false });
+    }
+  });
+});
+
+els.xRepostCheck.addEventListener('change', () => {
+  localStorage.setItem('jcr_x_reposted', els.xRepostCheck.checked ? '1' : '0');
 });
 
 els.manualLevel.addEventListener('input', () => {
@@ -696,6 +881,8 @@ els.walletForm.addEventListener('submit', handleWalletCheck);
 
 let levelSyncTimer = null;
 els.walletLevel.addEventListener('input', () => {
+  updateWalletLevelPill();
+  localStorage.setItem('jcr_wallet_level', String(els.walletLevel.value || '1'));
   if (state.lastWalletResult) {
     const { raw } = state.lastWalletResult.progress;
     const progress = calculateRaffleProgress({
@@ -762,6 +949,8 @@ async function openShareModal() {
     lang: state.lang,
   });
   els.shareFeedback.hidden = true;
+  els.sharePreviewImg.hidden = true;
+  els.shareShimmer.hidden = false;
   els.shareModal.showModal();
 
   // Wait briefly for web fonts so canvas text renders crisply on mobile
@@ -778,8 +967,10 @@ async function openShareModal() {
     sourceKind: state.sourceKind,
   });
 
-  // Render into a real <img> so iOS Safari / Android always paints reliably and supports long-press save
+  // Render into a real <img> and swap out shimmer cleanly (no broken-image flash)
   els.sharePreviewImg.src = els.shareCanvas.toDataURL('image/png');
+  els.sharePreviewImg.hidden = false;
+  els.shareShimmer.hidden = true;
 }
 
 els.openShareBtn.addEventListener('click', openShareModal);
@@ -811,6 +1002,14 @@ els.copyCardBtn.addEventListener('click', async () => {
     els.shareFeedback.hidden = false;
   }
 });
+
+// Restore persisted wallet inputs & X repost checkbox
+const savedAddr = localStorage.getItem('jcr_wallet_address');
+if (savedAddr) els.walletAddress.value = savedAddr;
+const savedLvl = localStorage.getItem('jcr_wallet_level');
+if (savedLvl) els.walletLevel.value = savedLvl;
+if (localStorage.getItem('jcr_x_reposted') === '1') els.xRepostCheck.checked = true;
+syncClearBtn();
 
 // Init
 applyLanguage(state.lang);

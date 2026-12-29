@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
 </head>
 <body>
   <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
@@ -213,7 +213,13 @@
 
             <div class="form-grid">
               <div class="field field-wide">
-                <label for="wallet-address" data-i18n="lblAddress">EVM Wallet Address</label>
+                <div class="label-row">
+                  <label for="wallet-address" data-i18n="lblAddress">Wallet Address</label>
+                  <div class="input-mini-actions">
+                    <button type="button" id="paste-wallet-btn" class="mini-action-btn" data-i18n="btnPaste">Paste</button>
+                    <button type="button" id="clear-wallet-btn" class="mini-action-btn" hidden data-i18n="btnClear">Clear</button>
+                  </div>
+                </div>
                 <input
                   id="wallet-address"
                   name="wallet"
@@ -221,48 +227,60 @@
                   placeholder="0x..."
                   autocomplete="off"
                   spellcheck="false"
+                  aria-describedby="wallet-address-hint"
                   pattern="^0x[a-fA-F0-9]{40}$"
                   required
                 />
-                <span class="field-hint" data-i18n="hintAddress">Paste any 0x... address to audit swaps &amp; bridges during the campaign window.</span>
+                <span class="field-hint" id="wallet-address-hint" data-i18n="hintAddress">Paste your 0x... address to check activity during the raffle.</span>
               </div>
 
               <div class="field field-wide">
-                <label for="wallet-level" data-i18n="lblWalletLevel">Your Jumper Pass Level</label>
-                <input id="wallet-level" name="level" type="number" inputmode="numeric" min="0" max="100" step="1" value="1" required />
+                <div class="label-row">
+                  <label for="wallet-level" data-i18n="lblWalletLevel">Your Jumper Pass Level</label>
+                  <span class="level-tier-pill" id="wallet-level-pill">1 base ticket · Level &lt;6</span>
+                </div>
+                <input id="wallet-level" name="level" type="number" inputmode="numeric" min="0" max="100" step="1" value="1" aria-describedby="wallet-level-hint" required />
                 <span class="field-hint" id="wallet-level-hint" data-i18n-html="hintWalletLevel">You can find your level on <a href="https://jumper.xyz/profile" target="_blank" rel="noopener noreferrer">jumper.xyz/profile ↗</a>.</span>
               </div>
-
-              <div class="field">
-                <label for="date-start" data-i18n="lblDateStart">Campaign Start (UTC)</label>
-                <input id="date-start" name="startDate" type="datetime-local" value="2026-12-22T11:00" required />
-                <span class="field-hint" data-i18n="hintDateStart">Default: Dec 22, 11:00 UTC (12:00 CET).</span>
-              </div>
-
-              <div class="field">
-                <label for="date-end" data-i18n="lblDateEnd">Campaign End (UTC)</label>
-                <input id="date-end" name="endDate" type="datetime-local" value="2026-12-31T11:00" required />
-                <span class="field-hint" data-i18n="hintDateEnd">Official deadline: Dec 31, 11:00 UTC (12:00 CET).</span>
-              </div>
             </div>
 
-            <div class="form-options">
-              <label class="checkbox-label">
-                <input type="checkbox" id="filter-jumper-only" checked />
-                <span data-i18n="optJumperOnly">Only Jumper / Jumper RWA transactions (filter by integrator)</span>
-              </label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="exclude-wraps" checked />
-                <span data-i18n="optExcludeWraps">Exclude Wrap / Unwrap (ETH ↔ WETH, etc.)</span>
-              </label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="exclude-earn" checked />
-                <span data-i18n="optExcludeEarn">Exclude Jumper Earn / Perps (vault deposits &amp; Earn integrators)</span>
-              </label>
-            </div>
+            <details class="advanced-filters" id="advanced-filters">
+              <summary data-i18n="advancedFiltersSummary">Campaign window &amp; filters (Dec 22–31 CET)</summary>
+              <div class="advanced-filters-body">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="date-start" data-i18n="lblDateStart">Campaign Start (UTC)</label>
+                    <input id="date-start" name="startDate" type="datetime-local" value="2026-12-22T11:00" required />
+                    <span class="field-hint" data-i18n="hintDateStart">Default: Dec 22, 11:00 UTC (12:00 CET).</span>
+                  </div>
+
+                  <div class="field">
+                    <label for="date-end" data-i18n="lblDateEnd">Campaign End (UTC)</label>
+                    <input id="date-end" name="endDate" type="datetime-local" value="2026-12-31T11:00" required />
+                    <span class="field-hint" data-i18n="hintDateEnd">Deadline: Dec 31, 11:00 UTC (12:00 CET).</span>
+                  </div>
+                </div>
+
+                <div class="form-options">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="filter-jumper-only" checked />
+                    <span data-i18n="optJumperOnly">Only Jumper &amp; Jumper RWA transactions</span>
+                  </label>
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="exclude-wraps" checked />
+                    <span data-i18n="optExcludeWraps">Exclude Wrap / Unwrap (e.g. ETH ↔ WETH)</span>
+                  </label>
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="exclude-earn" checked />
+                    <span data-i18n="optExcludeEarn">Exclude Jumper Earn &amp; Perps</span>
+                  </label>
+                </div>
+              </div>
+            </details>
 
             <div class="form-actions">
               <button type="submit" id="check-btn" class="btn btn-primary" data-i18n="btnCheckWallet">Check Wallet</button>
+              <button type="button" id="cancel-check-btn" class="btn btn-secondary" hidden data-i18n="btnCancel">Cancel</button>
               <button type="button" id="copy-to-manual-btn" class="btn btn-secondary" hidden data-i18n="btnCopyToManual">Open in Calculator</button>
             </div>
 
@@ -272,8 +290,30 @@
       </div>
 
       <!-- RIGHT COLUMN: LIVE SUMMARY -->
-      <aside id="results-section" class="workspace-right" aria-live="polite">
-        <div class="card hero-card">
+      <aside id="results-section" class="workspace-right">
+        <div id="live-announcer" class="sr-only" role="status" aria-live="polite"></div>
+
+        <!-- Ready / Empty State for Wallet Checker before first check -->
+        <div class="card hero-card hero-empty" id="hero-empty-card">
+          <div class="empty-pass-icon" aria-hidden="true">
+            <svg viewBox="0 0 64 65" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M23.3122 18.3848L34.626 7.07106L31.7976 4.2427C26.1407 -1.41415 20.4839 -1.41419 14.8267 4.24232L11.9985 7.07106L23.3122 18.3848Z" fill="#D35CFF"/>
+              <path d="M34.626 35.3554C33.3754 36.6396 11.9985 57.9828 11.9985 57.9828L14.827 60.8113C17.6554 63.6397 26.1405 66.4683 31.7974 60.8114L54.425 38.1839C57.2534 35.3554 57.2534 29.6986 54.425 26.8702L40.2828 12.728L28.9691 24.0417C28.9691 24.0417 33.2117 28.2843 34.626 29.6986C36.0402 31.1128 35.8766 34.0713 34.626 35.3554Z" fill="#BEA0EB"/>
+            </svg>
+          </div>
+          <h3 class="empty-pass-title" data-i18n="emptyHeroTitle">Your Holiday Pass Awaits</h3>
+          <p class="muted empty-pass-desc" data-i18n="emptyHeroDesc">Paste your 0x EVM address and Jumper Pass Level to audit your swaps, bridges, multiplier tier, and generate your Holiday Pass card.</p>
+          <div class="empty-pass-highlights">
+            <span class="empty-chip"><span class="dot dot-1x"></span> 1x Stable</span>
+            <span class="empty-chip"><span class="dot dot-3x"></span> 3x Non-Stable</span>
+            <span class="empty-chip"><span class="dot dot-5x"></span> 5x Jumper RWA</span>
+          </div>
+          <button type="button" id="preview-example-btn" class="btn btn-secondary empty-example-btn" data-i18n="btnPreviewExample">
+            Preview Official Example (40 tickets) →
+          </button>
+        </div>
+
+        <div class="card hero-card" id="hero-results-card" hidden>
           <div class="hero-header">
             <span class="eyebrow" id="result-source-label">Official Mission Example</span>
             <span id="res-eligibility-badge" class="badge badge-success">Eligible for Raffle + 15 XP</span>
@@ -284,43 +324,37 @@
             <span class="hero-unit" id="res-ticket-unit">raffle tickets</span>
           </div>
 
-          <div class="formula-row">
+          <div class="formula-row formula-row-2col">
             <div class="formula-box">
               <span class="formula-label" data-i18n="formulaBase">Base Tickets</span>
               <strong id="res-base-tickets">8</strong>
-              <span class="formula-sub" id="res-level-label">Level 23 (21–25)</span>
+              <span class="formula-sub" id="res-level-label">Lvl 23 (21–25)</span>
             </div>
             <span class="formula-op" aria-hidden="true">×</span>
-            <div class="formula-box">
+            <div class="formula-box formula-box-total">
               <span class="formula-label" data-i18n="formulaMult">Multiplier</span>
               <strong id="res-multiplier">5x</strong>
-              <span class="formula-sub" id="res-eligible-label">$180,000 eligible</span>
-            </div>
-            <span class="formula-op" aria-hidden="true">=</span>
-            <div class="formula-box formula-box-total">
-              <span class="formula-label" data-i18n="formulaTotal">Total Tickets</span>
-              <strong id="res-total-box">40</strong>
-              <span class="formula-sub" id="res-raw-label">$80,000 raw volume</span>
+              <span class="formula-sub" id="res-eligible-label">$180,000 eligible · $80,000 raw</span>
             </div>
           </div>
 
           <div class="cap-row">
             <span class="badge badge-neutral" data-i18n="badgeCap">Max win cap: 25 tickets ($500)</span>
             <button type="button" id="open-share-btn" class="btn btn-share" data-i18n="btnShareCard">
-              Share Ticket Card
+              Share Card for X
             </button>
           </div>
 
           <div class="checklist-bar">
             <label class="checkbox-label">
               <input type="checkbox" id="x-repost-check" />
-              <span data-i18n="xRepostCheck">I reposted the Mission Announcement on X (required for tickets &amp; 15 XP)</span>
+              <span data-i18n-html="xRepostCheck">I reposted the <a href="https://jumper.xyz/missions/jumper-christmas-raffle" target="_blank" rel="noopener noreferrer">Mission Announcement on X ↗</a> (required for tickets &amp; 15 XP)</span>
             </label>
           </div>
         </div>
 
         <!-- Volume Breakdown + Compact Next Tier Progress -->
-        <div class="card">
+        <div class="card" id="breakdown-card" hidden>
           <div class="breakdown-head">
             <h3 data-i18n="breakdownTitle">Eligible Volume Breakdown</h3>
             <div class="breakdown-cols">
@@ -370,9 +404,9 @@
               <div class="progress-fill" id="next-tier-fill" style="width: 72%"></div>
             </div>
             <div class="shortcut-pills" id="shortcut-grid">
-              <span class="sc-pill"><span class="tag-1x">1x</span> <strong id="sc-1x">$70,000</strong></span>
-              <span class="sc-pill"><span class="tag-3x">3x</span> <strong id="sc-3x">$23,334</strong></span>
-              <span class="sc-pill sc-pill-5x"><span class="tag-5x">5x RWA</span> <strong id="sc-5x">$14,000</strong></span>
+              <a class="sc-pill sc-pill-link" href="https://jumper.xyz" target="_blank" rel="noopener noreferrer" title="Swap on Jumper"><span class="tag-1x">1x</span> <strong id="sc-1x">$70,000</strong></a>
+              <a class="sc-pill sc-pill-link" href="https://jumper.xyz" target="_blank" rel="noopener noreferrer" title="Swap non-stable on Jumper"><span class="tag-3x">3x</span> <strong id="sc-3x">$23,334</strong></a>
+              <a class="sc-pill sc-pill-5x sc-pill-link" href="https://rwa.jumper.xyz" target="_blank" rel="noopener noreferrer" title="Trade RWA on rwa.jumper.xyz"><span class="tag-5x">5x RWA</span> <strong id="sc-5x">$14,000</strong></a>
             </div>
           </div>
         </div>
@@ -478,9 +512,10 @@
         </div>
         <button type="button" id="close-share-btn" class="modal-close-btn" aria-label="Close">✕</button>
       </div>
-      <div class="share-preview-wrap">
+      <div class="share-preview-wrap" id="share-preview-wrap">
+        <div class="share-shimmer" id="share-shimmer" aria-hidden="true"></div>
         <canvas id="share-canvas" width="1200" height="675" hidden></canvas>
-        <img id="share-preview-img" width="1200" height="675" alt="Jumper Christmas Raffle Ticket Card" />
+        <img id="share-preview-img" width="1200" height="675" alt="Jumper Christmas Raffle Ticket Card" hidden />
       </div>
       <div class="share-modal-actions">
         <button type="button" id="download-card-btn" class="btn btn-primary" data-i18n="btnDownloadPng">Download PNG</button>
@@ -491,6 +526,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="./app.js?v=18"></script>
+  <script type="module" src="./app.js?v=17"></script>
 </body>
 </html>

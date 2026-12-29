@@ -308,6 +308,7 @@ export async function fetchWalletTransfers({
   fromTimestampSec,
   toTimestampSec,
   maxPages = 10,
+  signal,
   onProgress,
 }) {
   const all = [];
@@ -328,7 +329,7 @@ export async function fetchWalletTransfers({
     }
 
     const url = `https://li.quest/v2/analytics/transfers?${params.toString()}`;
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const res = await fetch(url, { headers: { Accept: 'application/json' }, signal });
 
     if (!res.ok) {
       const text = await res.text().catch(() => '');
