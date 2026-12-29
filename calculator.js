@@ -165,10 +165,12 @@ export function calculateRaffleProgress({
   };
 }
 
+const STABLECOIN_DERIVATIVE_RE = /(USDC|USDT|USDBC|DAI)/;
+
 export function isStablecoinSymbol(symbol) {
   if (!symbol) return false;
   const normalized = symbol.trim().toUpperCase().replace(/₮/g, 'T');
-  return STABLECOIN_SYMBOLS.has(normalized);
+  return STABLECOIN_SYMBOLS.has(normalized) || STABLECOIN_DERIVATIVE_RE.test(normalized);
 }
 
 export function isRwaSymbol(symbol) {
